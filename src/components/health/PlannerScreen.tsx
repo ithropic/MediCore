@@ -120,7 +120,7 @@ const PlannerScreen = () => {
         <Plus size={24} strokeWidth={2.6} />
       </button>
 
-      <BottomNav active="planner" />
+      <BottomNav />
     </div>
   );
 };

@@ -73,7 +73,7 @@ const DashboardScreen = () => {
         </div>
       </div>
 
-      <BottomNav active="vitals" />
+      <BottomNav />
     </div>
   );
 };

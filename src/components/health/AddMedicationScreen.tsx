@@ -115,7 +115,7 @@ const AddMedicationScreen = () => {
         </button>
       </div>
 
-      <BottomNav active="planner" />
+      <BottomNav />
     </div>
   );
 };
