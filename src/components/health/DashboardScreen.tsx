@@ -1,4 +1,4 @@
-import { Bell, Heart, Activity, Droplet, FlaskConical, Sparkles, ChevronRight, Sun, Pill } from "lucide-react";
+import { Bell, Sparkles, Sun, Pill, ChevronLeft, ChevronRight } from "lucide-react";
 import BottomNav from "./BottomNav";
 import IconTile from "./IconTile";
 
@@ -53,36 +53,9 @@ const DashboardScreen = () => {
         </div>
       </div>
 
-      {/* Health stats grid */}
-      <div className="px-5 mt-5 grid grid-cols-2 gap-3">
-        <StatCard icon={Heart} tone="rose" label="Heart rate" value="72" unit="bpm" trend="+2" />
-        <StatCard icon={Activity} tone="blue" label="Pressure" value="118/76" unit="mmHg" trend="stable" />
-        <StatCard icon={Droplet} tone="violet" label="Sugar" value="5.4" unit="mmol/L" trend="-0.2" />
-        <StatCard icon={FlaskConical} tone="mint" label="Hemoglobin" value="14.2" unit="g/dL" trend="+0.3" />
-      </div>
-
-      {/* AI Insight */}
+      {/* Adherence calendar */}
       <div className="px-5 mt-5">
-        <div className="glass-cream p-5" style={{ borderRadius: 28 }}>
-          <div className="flex items-center gap-3">
-            <div
-              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5]"
-              style={{ boxShadow: "0 6px 16px -4px rgba(74,144,226,0.5)" }}
-            >
-              <Sparkles size={18} className="text-white" strokeWidth={2.4} />
-            </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wider font-semibold text-[#A0826D]">AI Insight</p>
-              <p className="text-[15px] font-semibold text-foreground -mt-0.5">Daily summary</p>
-            </div>
-          </div>
-          <p className="mt-3 text-[13.5px] leading-relaxed text-foreground/75">
-            Your blood pressure trend looks great this week. Consider drinking 500ml more water — your sugar dipped slightly after lunch.
-          </p>
-          <button className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-[#3A7BD5]">
-            View details <ChevronRight size={14} />
-          </button>
-        </div>
+        <AdherenceCalendar />
       </div>
 
       {/* Today's schedule */}
