@@ -26,7 +26,7 @@ const SUGGESTIONS = [
 const greeting = (() => {
   const next = nextDose();
   const taken = TODAYS_TAKEN.length;
-  return `Hi Emma 👋 I'm Pulse, your medication assistant.\n\nYou've taken **${taken}** dose${taken === 1 ? "" : "s"} today.${
+  return `Hi Rayen! I'm Pulse, your medication assistant.\n\nYou've taken **${taken}** dose${taken === 1 ? "" : "s"} today.${
     next ? ` Your next dose is **${next.med.name}** at **${next.time}** (in ${next.minutesUntil} min).` : ""
   }\n\nAsk me anything about your meds.`;
 })();

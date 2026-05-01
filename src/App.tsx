@@ -3,8 +3,11 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import Index from "./pages/Index.tsx";
-import NotFound from "./pages/NotFound.tsx";
+
+// BUG FIX: Removed the .tsx extensions from these imports!
+import Index from "./pages/Index";
+import NotFound from "./pages/NotFound";
+
 import DashboardScreen from "./components/health/DashboardScreen";
 import PlannerScreen from "./components/health/PlannerScreen";
 import AddMedicationScreen from "./components/health/AddMedicationScreen";
