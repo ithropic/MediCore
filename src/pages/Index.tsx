@@ -1,7 +1,14 @@
-import { Outlet } from "react-router-dom";
+import { useLocation, useOutlet } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import PhoneFrame from "@/components/health/PhoneFrame";
 
 const Index = () => {
+  const location = useLocation();
+  
+  // useOutlet is the secret weapon here. It holds onto the old screen's 
+  // data just long enough for the exit animation to finish.
+  const element = useOutlet();
+
   return (
     <main className="min-h-screen w-full px-6 py-12 md:py-16">
       <header className="mx-auto max-w-3xl text-center mb-10">
@@ -19,7 +26,19 @@ const Index = () => {
 
       <section className="mx-auto flex justify-center">
         <PhoneFrame>
-          <Outlet />
+          {/* mode="wait" ensures screens don't overlap during transition */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className="h-full w-full"
+            >
+              {element}
+            </motion.div>
+          </AnimatePresence>
         </PhoneFrame>
       </section>
     </main>
