@@ -80,31 +80,26 @@ const DashboardScreen = () => {
 
 const AdherenceCalendar = () => {
   const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const monthName = today.toLocaleString("en-US", { month: "long" });
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const firstDayOffset = (new Date(year, month, 1).getDay() + 6) % 7; // Monday-first
-  const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
+  const weekdayShort = ["S", "M", "T", "W", "T", "F", "S"];
 
-  // Mock adherence: most past days taken, a few missed
-  const missedDays = new Set([3, 9, 16, 22]);
-  const takenDays = new Set<number>();
-  for (let d = 1; d <= today.getDate(); d++) {
-    if (!missedDays.has(d)) takenDays.add(d);
-  }
+  // Build last 15 days ending today
+  const days = Array.from({ length: 15 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() - (14 - i));
+    return d;
+  });
 
-  const cells: (number | null)[] = [
-    ...Array(firstDayOffset).fill(null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
-  ];
+  // Mock adherence: most taken, a few missed
+  const missedSet = new Set([2, 6, 11]); // indices into the 15-day window
+
+  const rangeLabel = `${days[0].toLocaleString("en-US", { month: "short", day: "numeric" })} – ${days[14].toLocaleString("en-US", { month: "short", day: "numeric" })}`;
 
   return (
     <div className="glass-strong p-3.5" style={{ borderRadius: 20 }}>
       <div className="flex items-center justify-between mb-2.5">
         <div>
-          <p className="text-[9px] uppercase tracking-wider font-semibold text-foreground/50">Adherence</p>
-          <p className="text-[13px] font-bold text-foreground -mt-0.5">{monthName} {year}</p>
+          <p className="text-[9px] uppercase tracking-wider font-semibold text-foreground/50">Last 15 days</p>
+          <p className="text-[13px] font-bold text-foreground -mt-0.5">{rangeLabel}</p>
         </div>
         <div className="flex gap-1">
           <button className="flex h-6 w-6 items-center justify-center rounded-full bg-white/60 border border-white/70">
@@ -116,36 +111,31 @@ const AdherenceCalendar = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 mb-1">
-        {weekdays.map((d, i) => (
-          <div key={i} className="text-center text-[9px] font-semibold text-foreground/40 uppercase">{d}</div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-7 gap-1">
-        {cells.map((day, i) => {
-          if (day === null) return <div key={i} style={{ height: 26 }} />;
-          const isTaken = takenDays.has(day);
-          const isToday = day === today.getDate();
+      <div className="grid gap-1" style={{ gridTemplateColumns: "repeat(15, minmax(0, 1fr))" }}>
+        {days.map((d, i) => {
+          const isTaken = !missedSet.has(i);
+          const isToday = i === 14;
           return (
-            <div
-              key={i}
-              className={`flex items-center justify-center rounded-md text-[11px] font-semibold transition ${
-                isTaken
-                  ? "text-white"
-                  : "bg-white/40 text-foreground/45 border border-white/50"
-              } ${isToday ? "ring-1 ring-[#3A7BD5]/60" : ""}`}
-              style={{
-                height: 26,
-                ...(isTaken
-                  ? {
-                      background: "linear-gradient(135deg, #5B9BD5 0%, #3A7BD5 100%)",
-                      boxShadow: "0 2px 5px -2px rgba(74,144,226,0.5), inset 0 1px 1px rgba(255,255,255,0.4)",
-                    }
-                  : {}),
-              }}
-            >
-              {day}
+            <div key={i} className="flex flex-col items-center gap-1">
+              <span className="text-[8px] font-semibold text-foreground/40 uppercase">
+                {weekdayShort[d.getDay()]}
+              </span>
+              <div
+                className={`flex w-full items-center justify-center rounded-md text-[10px] font-semibold transition ${
+                  isTaken ? "text-white" : "bg-white/40 text-foreground/45 border border-white/50"
+                } ${isToday ? "ring-1 ring-[#3A7BD5]/70" : ""}`}
+                style={{
+                  height: 26,
+                  ...(isTaken
+                    ? {
+                        background: "linear-gradient(135deg, #5B9BD5 0%, #3A7BD5 100%)",
+                        boxShadow: "0 2px 5px -2px rgba(74,144,226,0.5), inset 0 1px 1px rgba(255,255,255,0.4)",
+                      }
+                    : {}),
+                }}
+              >
+                {d.getDate()}
+              </div>
             </div>
           );
         })}
