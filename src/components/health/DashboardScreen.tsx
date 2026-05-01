@@ -27,8 +27,13 @@ const DashboardScreen = () => {
         </button>
       </div>
 
-      {/* Regularity card */}
+      {/* Adherence calendar */}
       <div className="px-5 mt-5">
+        <AdherenceCalendar />
+      </div>
+
+      {/* Regularity card */}
+      <div className="px-5 mt-3">
         <div className="glass-strong p-3.5" style={{ borderRadius: 20 }}>
           <div className="flex items-center justify-between">
             <div>
@@ -54,12 +59,6 @@ const DashboardScreen = () => {
           </div>
         </div>
       </div>
-
-      {/* Adherence calendar */}
-      <div className="px-5 mt-3">
-        <AdherenceCalendar />
-      </div>
-
 
       {/* Today's schedule */}
       <div className="px-5 mt-6">
