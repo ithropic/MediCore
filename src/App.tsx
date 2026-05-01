@@ -5,6 +5,10 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import DashboardScreen from "./components/health/DashboardScreen";
+import PlannerScreen from "./components/health/PlannerScreen";
+import AddMedicationScreen from "./components/health/AddMedicationScreen";
+import ProfileScreen from "./components/health/ProfileScreen";
 
 const queryClient = new QueryClient();
 
@@ -15,7 +19,12 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Index />} />
+          <Route path="/" element={<Index />}>
+            <Route index element={<DashboardScreen />} />
+            <Route path="planner" element={<PlannerScreen />} />
+            <Route path="add" element={<AddMedicationScreen />} />
+            <Route path="profile" element={<ProfileScreen />} />
+          </Route>
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
