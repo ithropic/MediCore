@@ -76,19 +76,94 @@ const DashboardScreen = () => {
   );
 };
 
-const StatCard = ({ icon, tone, label, value, unit, trend }: any) => (
-  <div className="glass p-4" style={{ borderRadius: 24 }}>
-    <div className="flex items-center justify-between">
-      <IconTile icon={icon} tone={tone} size="sm" />
-      <span className="text-[11px] font-semibold text-foreground/50">{trend}</span>
+const AdherenceCalendar = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const monthName = today.toLocaleString("en-US", { month: "long" });
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDayOffset = (new Date(year, month, 1).getDay() + 6) % 7; // Monday-first
+  const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
+
+  // Mock adherence: most past days taken, a few missed
+  const missedDays = new Set([3, 9, 16, 22]);
+  const takenDays = new Set<number>();
+  for (let d = 1; d <= today.getDate(); d++) {
+    if (!missedDays.has(d)) takenDays.add(d);
+  }
+
+  const cells: (number | null)[] = [
+    ...Array(firstDayOffset).fill(null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ];
+
+  return (
+    <div className="glass-strong p-5" style={{ borderRadius: 28 }}>
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <p className="text-[11px] uppercase tracking-wider font-semibold text-foreground/50">Adherence</p>
+          <p className="text-[17px] font-bold text-foreground -mt-0.5">{monthName} {year}</p>
+        </div>
+        <div className="flex gap-1.5">
+          <button className="flex h-8 w-8 items-center justify-center rounded-full bg-white/60 border border-white/70">
+            <ChevronLeft size={16} className="text-foreground/70" />
+          </button>
+          <button className="flex h-8 w-8 items-center justify-center rounded-full bg-white/60 border border-white/70">
+            <ChevronRight size={16} className="text-foreground/70" />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-7 gap-1.5 mb-2">
+        {weekdays.map((d, i) => (
+          <div key={i} className="text-center text-[10px] font-semibold text-foreground/40 uppercase">{d}</div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-1.5">
+        {cells.map((day, i) => {
+          if (day === null) return <div key={i} className="aspect-square" />;
+          const isTaken = takenDays.has(day);
+          const isToday = day === today.getDate();
+          return (
+            <div
+              key={i}
+              className={`aspect-square flex items-center justify-center rounded-xl text-[12px] font-semibold transition ${
+                isTaken
+                  ? "text-white"
+                  : "bg-white/40 text-foreground/45 border border-white/50"
+              } ${isToday ? "ring-2 ring-[#3A7BD5]/60" : ""}`}
+              style={
+                isTaken
+                  ? {
+                      background: "linear-gradient(135deg, #5B9BD5 0%, #3A7BD5 100%)",
+                      boxShadow: "0 4px 10px -3px rgba(74,144,226,0.55), inset 0 1px 1px rgba(255,255,255,0.4)",
+                    }
+                  : undefined
+              }
+            >
+              {day}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 flex items-center justify-between text-[11px]">
+        <div className="flex items-center gap-2">
+          <span
+            className="h-3 w-3 rounded-md"
+            style={{ background: "linear-gradient(135deg, #5B9BD5, #3A7BD5)" }}
+          />
+          <span className="text-foreground/60 font-medium">Taken</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="h-3 w-3 rounded-md bg-white/40 border border-white/60" />
+          <span className="text-foreground/60 font-medium">Missed</span>
+        </div>
+      </div>
     </div>
-    <p className="mt-3 text-[12px] font-medium text-foreground/60">{label}</p>
-    <div className="flex items-baseline gap-1 mt-0.5">
-      <p className="text-[22px] font-bold text-foreground leading-tight">{value}</p>
-      <p className="text-[11px] font-medium text-foreground/50">{unit}</p>
-    </div>
-  </div>
-);
+  );
+};
 
 const ScheduleRow = ({ time, hour, name, dose, icon: Icon, taken }: any) => (
   <div className="glass flex items-center gap-3 p-3.5" style={{ borderRadius: 22 }}>
