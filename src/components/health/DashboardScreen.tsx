@@ -125,7 +125,7 @@ const AdherenceCalendar = () => {
 
       <div className="grid grid-cols-7 gap-1">
         {cells.map((day, i) => {
-          if (day === null) return <div key={i} style={{ height: 14 }} />;
+          if (day === null) return <div key={i} style={{ height: 26 }} />;
           const isTaken = takenDays.has(day);
           const isToday = day === today.getDate();
           return (
