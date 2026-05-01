@@ -28,25 +28,27 @@ const DashboardScreen = () => {
       </div>
 
       {/* Regularity card */}
-      <div className="px-5 mt-6">
-        <div className="glass-strong p-5" style={{ borderRadius: 28 }}>
-          <div className="flex items-start justify-between">
+      <div className="px-5 mt-5">
+        <div className="glass-strong p-3.5" style={{ borderRadius: 20 }}>
+          <div className="flex items-center justify-between">
             <div>
-              <p className="text-[13px] font-medium text-foreground/60">Adherence today</p>
-              <p className="mt-1 text-[28px] font-bold text-foreground leading-none">
-                86<span className="text-[18px] font-semibold text-foreground/50">%</span>
-              </p>
-              <p className="mt-1.5 text-[12px] text-foreground/60">6 of 7 doses taken on time</p>
+              <p className="text-[11px] font-medium text-foreground/60">Adherence today</p>
+              <div className="flex items-baseline gap-1.5 mt-0.5">
+                <p className="text-[20px] font-bold text-foreground leading-none">
+                  86<span className="text-[13px] font-semibold text-foreground/50">%</span>
+                </p>
+                <p className="text-[11px] text-foreground/55">6/7 doses</p>
+              </div>
             </div>
-            <IconTile icon={Sparkles} tone="cream" size="md" />
+            <IconTile icon={Sparkles} tone="cream" size="sm" />
           </div>
-          <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-white/40">
+          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/40">
             <div
               className="h-full rounded-full"
               style={{
                 width: "86%",
                 background: "linear-gradient(90deg, #5B9BD5 0%, #4A90E2 60%, #3A7BD5 100%)",
-                boxShadow: "0 0 12px rgba(74,144,226,0.6)",
+                boxShadow: "0 0 10px rgba(74,144,226,0.55)",
               }}
             />
           </div>
@@ -54,9 +56,10 @@ const DashboardScreen = () => {
       </div>
 
       {/* Adherence calendar */}
-      <div className="px-5 mt-5">
+      <div className="px-5 mt-3">
         <AdherenceCalendar />
       </div>
+
 
       {/* Today's schedule */}
       <div className="px-5 mt-6">
@@ -98,29 +101,29 @@ const AdherenceCalendar = () => {
   ];
 
   return (
-    <div className="glass-strong p-5" style={{ borderRadius: 28 }}>
-      <div className="flex items-center justify-between mb-4">
+    <div className="glass-strong p-3.5" style={{ borderRadius: 20 }}>
+      <div className="flex items-center justify-between mb-2.5">
         <div>
-          <p className="text-[11px] uppercase tracking-wider font-semibold text-foreground/50">Adherence</p>
-          <p className="text-[17px] font-bold text-foreground -mt-0.5">{monthName} {year}</p>
+          <p className="text-[9px] uppercase tracking-wider font-semibold text-foreground/50">Adherence</p>
+          <p className="text-[13px] font-bold text-foreground -mt-0.5">{monthName} {year}</p>
         </div>
-        <div className="flex gap-1.5">
-          <button className="flex h-8 w-8 items-center justify-center rounded-full bg-white/60 border border-white/70">
-            <ChevronLeft size={16} className="text-foreground/70" />
+        <div className="flex gap-1">
+          <button className="flex h-6 w-6 items-center justify-center rounded-full bg-white/60 border border-white/70">
+            <ChevronLeft size={12} className="text-foreground/70" />
           </button>
-          <button className="flex h-8 w-8 items-center justify-center rounded-full bg-white/60 border border-white/70">
-            <ChevronRight size={16} className="text-foreground/70" />
+          <button className="flex h-6 w-6 items-center justify-center rounded-full bg-white/60 border border-white/70">
+            <ChevronRight size={12} className="text-foreground/70" />
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1.5 mb-2">
+      <div className="grid grid-cols-7 gap-1 mb-1">
         {weekdays.map((d, i) => (
-          <div key={i} className="text-center text-[10px] font-semibold text-foreground/40 uppercase">{d}</div>
+          <div key={i} className="text-center text-[9px] font-semibold text-foreground/40 uppercase">{d}</div>
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1.5">
+      <div className="grid grid-cols-7 gap-1">
         {cells.map((day, i) => {
           if (day === null) return <div key={i} className="aspect-square" />;
           const isTaken = takenDays.has(day);
@@ -128,7 +131,7 @@ const AdherenceCalendar = () => {
           return (
             <div
               key={i}
-              className={`aspect-square flex items-center justify-center rounded-xl text-[12px] font-semibold transition ${
+              className={`aspect-square flex items-center justify-center rounded-lg text-[10px] font-semibold transition ${
                 isTaken
                   ? "text-white"
                   : "bg-white/40 text-foreground/45 border border-white/50"
@@ -137,7 +140,7 @@ const AdherenceCalendar = () => {
                 isTaken
                   ? {
                       background: "linear-gradient(135deg, #5B9BD5 0%, #3A7BD5 100%)",
-                      boxShadow: "0 4px 10px -3px rgba(74,144,226,0.55), inset 0 1px 1px rgba(255,255,255,0.4)",
+                      boxShadow: "0 3px 8px -3px rgba(74,144,226,0.5), inset 0 1px 1px rgba(255,255,255,0.4)",
                     }
                   : undefined
               }
@@ -148,16 +151,16 @@ const AdherenceCalendar = () => {
         })}
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-[11px]">
-        <div className="flex items-center gap-2">
+      <div className="mt-2.5 flex items-center gap-4 text-[10px]">
+        <div className="flex items-center gap-1.5">
           <span
-            className="h-3 w-3 rounded-md"
+            className="h-2.5 w-2.5 rounded"
             style={{ background: "linear-gradient(135deg, #5B9BD5, #3A7BD5)" }}
           />
           <span className="text-foreground/60 font-medium">Taken</span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-md bg-white/40 border border-white/60" />
+        <div className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded bg-white/40 border border-white/60" />
           <span className="text-foreground/60 font-medium">Missed</span>
         </div>
       </div>
