@@ -125,19 +125,19 @@ const AdherenceCalendar = () => {
 
       <div className="grid grid-cols-7 gap-1">
         {cells.map((day, i) => {
-          if (day === null) return <div key={i} style={{ height: 14 }} />;
+          if (day === null) return <div key={i} style={{ height: 26 }} />;
           const isTaken = takenDays.has(day);
           const isToday = day === today.getDate();
           return (
             <div
               key={i}
-              className={`flex items-center justify-center rounded-md text-[8px] font-semibold transition ${
+              className={`flex items-center justify-center rounded-md text-[11px] font-semibold transition ${
                 isTaken
                   ? "text-white"
                   : "bg-white/40 text-foreground/45 border border-white/50"
               } ${isToday ? "ring-1 ring-[#3A7BD5]/60" : ""}`}
               style={{
-                height: 14,
+                height: 26,
                 ...(isTaken
                   ? {
                       background: "linear-gradient(135deg, #5B9BD5 0%, #3A7BD5 100%)",
