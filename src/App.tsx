@@ -9,6 +9,7 @@ import DashboardScreen from "./components/health/DashboardScreen";
 import PlannerScreen from "./components/health/PlannerScreen";
 import AddMedicationScreen from "./components/health/AddMedicationScreen";
 import ProfileScreen from "./components/health/ProfileScreen";
+import AssistantScreen from "./components/health/AssistantScreen";
 
 const queryClient = new QueryClient();
 
@@ -23,6 +24,7 @@ const App = () => (
             <Route index element={<DashboardScreen />} />
             <Route path="planner" element={<PlannerScreen />} />
             <Route path="add" element={<AddMedicationScreen />} />
+            <Route path="assistant" element={<AssistantScreen />} />
             <Route path="profile" element={<ProfileScreen />} />
           </Route>
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

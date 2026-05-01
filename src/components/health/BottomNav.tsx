@@ -1,10 +1,11 @@
-import { Activity, CalendarDays, Plus, User } from "lucide-react";
+import { Activity, CalendarDays, Plus, Sparkles, User } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 const items = [
   { to: "/", icon: Activity, label: "Vitals", end: true },
   { to: "/planner", icon: CalendarDays, label: "Planner", end: false },
+  { to: "/assistant", icon: Sparkles, label: "Pulse", end: false },
   { to: "/add", icon: Plus, label: "Add", end: false },
   { to: "/profile", icon: User, label: "Profile", end: false },
 ] as const;
