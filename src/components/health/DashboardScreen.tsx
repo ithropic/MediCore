@@ -111,7 +111,7 @@ const AdherenceCalendar = () => {
         </div>
       </div>
 
-      <div className="grid gap-1" style={{ gridTemplateColumns: "repeat(15, minmax(0, 1fr))" }}>
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: "repeat(8, minmax(0, 1fr))" }}>
         {days.map((d, i) => {
           const isTaken = !missedSet.has(i);
           const isToday = i === 14;
