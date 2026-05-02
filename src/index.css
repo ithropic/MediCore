@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Removes the 300ms delay on all interactive elements */
+a, button, [role="button"], input, select, textarea {
+  touch-action: manipulation;
+}
+
+
 @layer base {
   :root {
     --background: 214 35% 85%;
