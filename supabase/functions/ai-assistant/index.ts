@@ -6,7 +6,7 @@ const corsHeaders = {
 };
 
 Deno.serve(async (req) => {
-  // 1. Standard CORS check
+  // 1. Handle Preflight CORS
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -14,12 +14,13 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     const userMessage = body.prompt || "Hello";
+    
+    console.log("Processing message:", userMessage);
 
-    // 2. Get your Secret Key
     const apiKey = Deno.env.get('GEMINI_API_KEY');
-    if (!apiKey) throw new Error("GEMINI_API_KEY is missing in Supabase.");
+    if (!apiKey) throw new Error("GEMINI_API_KEY is missing in Supabase Secrets!");
 
-    // 3. Direct Fetch (No npm modules needed, avoids the Vercel crash)
+    // 2. Call Google Directly
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -29,18 +30,16 @@ Deno.serve(async (req) => {
     });
 
     const data = await response.json();
+    
+    if (data.error) throw new Error(data.error.message);
 
-    if (data.error) {
-      throw new Error(`Gemini Error: ${data.error.message}`);
-    }
+    const botReply = data.candidates[0].content.parts[0].text;
+    console.log("Gemini responded successfully!");
 
-    const botText = data.candidates[0].content.parts[0].text;
-
-    // 4. Return in the format your AssistantScreen expects
+    // 3. Return response in format frontend expects
     return new Response(
       JSON.stringify({ 
-        choices: [{ message: { role: 'assistant', content: botText } }],
-        reply: botText 
+        choices: [{ message: { role: 'assistant', content: botReply } }] 
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
