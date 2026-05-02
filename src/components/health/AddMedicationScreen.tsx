@@ -96,9 +96,9 @@ const AddMedicationScreen = () => {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-[12px] text-foreground/55 font-medium">New medication</p>
-            <p className="text-[20px] font-bold text-foreground -mt-0.5 truncate">{name || "Untitled"}</p>
+            <p className="text-[20px] font-bold text-foreground -mt-0.5 truncate">{name || "Atorvastatin"}</p>
             <p className="text-[12px] text-foreground/55">
-              {dosageAmount ? `${dosageAmount} ${dosageUnit}` : "—"} · {form}
+              {dosageAmount ? `${dosageAmount} ${dosageUnit}` : "—"}  {form}
             </p>
           </div>
           {(name || dosageAmount) && (
