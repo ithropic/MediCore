@@ -4,6 +4,7 @@ import { Send, Mic, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import BottomNav from "./BottomNav";
 import { useMedications, timeOfDay } from "@/store/MedicationStore";
+import { supabase } from "@/integrations/supabase/client";
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
 
@@ -35,68 +36,51 @@ const AssistantScreen = () => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, thinking]);
 
-  const respond = (q: string): string => {
-    const t = q.toLowerCase();
+  const respond = async (q: string) => {
+    try {
+      console.log("Sending message to Supabase/Gemini...");
 
-    if (/next.*(dose|med)|when.*take|when.*next/.test(t)) {
-      const next = getNextDose();
-      if (!next) return "You don't have any medications scheduled. Add one from the + button!";
-      return `Your next dose is **${next.med.name}** (${next.med.dosage}) at **${next.time}** — in ${next.minutesUntil} minutes.`;
+      // Call your Supabase Edge Function
+      const { data, error } = await supabase.functions.invoke('ai-assistant', {
+        body: { prompt: q }
+      });
+
+      if (error) {
+        console.error("Supabase Error:", error);
+        return "Sorry, I had trouble connecting to my brain. Please try again.";
+      }
+
+      console.log("Gemini Reply Data:", data);
+
+      // Extract the text from the Gemini response
+      const aiText = data?.choices?.[0]?.message?.content || data?.text || data?.reply;
+      
+      if (aiText) {
+        return aiText;
+      } else {
+        return "I received an empty response from Gemini.";
+      }
+
+    } catch (err) {
+      console.error("Chat Error:", err);
+      return "An unexpected error occurred while talking to Gemini.";
     }
-
-    if (/progress|adherence|how am i doing|stats?/.test(t)) {
-      return `You're at **${adherenceRate}%** adherence today (${takenCountToday}/${totalDosesToday} doses).${
-        adherenceRate >= 80 ? " 🎉 Great job staying on track!" : " Keep going — every dose counts."
-      }`;
-    }
-
-    if (/what.*(should|do).*take|pending|remaining|left/.test(t)) {
-      const pending = medications
-        .flatMap((m) => m.schedule.map((time) => ({ med: m, time })))
-        .filter(({ med, time }) => !isTaken(med.id, time))
-        .sort((a, b) => a.time.localeCompare(b.time));
-      if (pending.length === 0) return "You're all caught up for today! 🌟";
-      const lines = pending.slice(0, 5).map((p) => `• **${p.med.name}** ${p.med.dosage} at ${p.time}`).join("\n");
-      return `You still have **${pending.length}** dose${pending.length === 1 ? "" : "s"} to take:\n\n${lines}`;
-    }
-
-    if (/list|all.*med|what.*meds?|my meds?/.test(t)) {
-      if (medications.length === 0) return "You have no medications saved. Tap + to add one.";
-      const lines = medications
-        .map((m) => `• **${m.name}** ${m.dosage} (${m.form}) — ${m.schedule.join(", ") || "as needed"}`)
-        .join("\n");
-      return `You have **${medications.length}** medication${medications.length === 1 ? "" : "s"}:\n\n${lines}`;
-    }
-
-    if (/morning|breakfast/.test(t)) {
-      const morning = medications.flatMap((m) => m.schedule.filter((s) => timeOfDay(s) === "morning").map((time) => ({ med: m, time })));
-      if (morning.length === 0) return "No morning medications scheduled.";
-      return `Morning meds:\n\n${morning.map((p) => `• **${p.med.name}** at ${p.time}`).join("\n")}`;
-    }
-
-    if (/add|new med/.test(t)) {
-      setTimeout(() => navigate("/add"), 600);
-      return "Opening the Add Medication screen…";
-    }
-
-    if (/help|what can you/.test(t)) {
-      return "I can help with:\n• **Next dose** — when to take what\n• **Progress** — your adherence today\n• **What should I take** — pending doses\n• **List my medications**\n• **Add a medication**";
-    }
-
-    return "I'm not sure I caught that. Try asking about your **next dose**, **progress**, or **what you should take**.";
   };
 
-  const send = (textOverride?: string) => {
+  // FIX: Added 'async' and removed 'setTimeout' so it properly waits for Gemini
+  const send = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
     if (!text || thinking) return;
+    
     setInput("");
     setMessages((prev) => [...prev, { role: "user", content: text }]);
     setThinking(true);
-    setTimeout(() => {
-      const reply = respond(text);
-      setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
-      setThinking(false);
-    }, 500);
+    
+    // FIX: Added 'await' here
+    const reply = await respond(text);
+    
+    setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+    setThinking(false);
   };
 
   return (
