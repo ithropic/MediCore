@@ -1,19 +1,88 @@
-import { ChevronLeft, Pill, Camera, Sun, Sunset, Moon, Bell } from "lucide-react";
+import { useState } from "react";
+import { ChevronLeft, Pill, Sun, Sunset, Moon, Bell, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import BottomNav from "./BottomNav";
+import { useMedications } from "@/store/MedicationStore";
+
+type SlotKey = "morning" | "afternoon" | "evening";
+const SLOT_TIMES: Record<SlotKey, string> = {
+  morning: "08:00",
+  afternoon: "14:00",
+  evening: "21:00",
+};
 
 const AddMedicationScreen = () => {
+  const navigate = useNavigate();
+  const { addMedication } = useMedications();
+
+  const [name, setName] = useState("");
+  const [dosageAmount, setDosageAmount] = useState("");
+  const [dosageUnit, setDosageUnit] = useState("mg");
+  const [form, setForm] = useState("Tablet");
+  const [frequency, setFrequency] = useState<"Daily" | "Weekly" | "As needed">("Daily");
+  const [slots, setSlots] = useState<Record<SlotKey, { on: boolean; time: string }>>({
+    morning: { on: true, time: "08:00" },
+    afternoon: { on: false, time: "14:00" },
+    evening: { on: true, time: "21:00" },
+  });
+  const [reminders, setReminders] = useState(true);
+
+  const toggleSlot = (k: SlotKey) =>
+    setSlots((s) => ({ ...s, [k]: { ...s[k], on: !s[k].on } }));
+  const setSlotTime = (k: SlotKey, time: string) =>
+    setSlots((s) => ({ ...s, [k]: { ...s[k], time } }));
+
+  const handleSave = () => {
+    if (!name.trim()) {
+      toast.error("Please enter a medication name");
+      return;
+    }
+    if (!dosageAmount.trim()) {
+      toast.error("Please enter a dosage");
+      return;
+    }
+    const schedule = Object.values(slots)
+      .filter((s) => s.on)
+      .map((s) => s.time);
+    if (frequency === "Daily" && schedule.length === 0) {
+      toast.error("Pick at least one time");
+      return;
+    }
+
+    addMedication({
+      name: name.trim(),
+      dosage: `${dosageAmount.trim()} ${dosageUnit}`,
+      form: form.toLowerCase(),
+      schedule,
+      instructions: reminders ? "Smart reminders enabled." : "",
+    });
+
+    toast.success("Medication added", { description: `${name} saved to your planner` });
+    navigate("/");
+  };
+
   return (
     <div className="relative min-h-full pb-32 pt-2">
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-4">
-        <button className="glass flex h-11 w-11 items-center justify-center rounded-2xl">
+        <button
+          onClick={() => navigate(-1)}
+          aria-label="Back"
+          className="glass flex h-11 w-11 items-center justify-center rounded-2xl active:scale-95 transition"
+        >
           <ChevronLeft size={20} className="text-foreground" />
         </button>
         <p className="text-[17px] font-bold text-foreground">Add medication</p>
-        <button className="text-[14px] font-semibold text-[#3A7BD5]">Save</button>
+        <button
+          onClick={handleSave}
+          className="text-[14px] font-semibold text-[#3A7BD5] active:scale-95 transition"
+        >
+          Save
+        </button>
       </div>
 
-      {/* Hero / pill preview */}
+      {/* Hero preview */}
       <div className="px-5 mt-5">
         <div className="glass-strong p-5 flex items-center gap-4" style={{ borderRadius: 28 }}>
           <div
@@ -25,65 +94,117 @@ const AddMedicationScreen = () => {
           >
             <Pill size={28} className="text-[#A0826D]" strokeWidth={2.2} />
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <p className="text-[12px] text-foreground/55 font-medium">New medication</p>
-            <p className="text-[20px] font-bold text-foreground -mt-0.5">Metformin</p>
-            <p className="text-[12px] text-foreground/55">500 mg · Tablet</p>
+            <p className="text-[20px] font-bold text-foreground -mt-0.5 truncate">{name || "Untitled"}</p>
+            <p className="text-[12px] text-foreground/55">
+              {dosageAmount ? `${dosageAmount} ${dosageUnit}` : "—"} · {form}
+            </p>
           </div>
-          <button className="glass-soft flex h-10 w-10 items-center justify-center rounded-2xl">
-            <Camera size={18} className="text-foreground" strokeWidth={2.2} />
-          </button>
+          {(name || dosageAmount) && (
+            <button
+              onClick={() => {
+                setName("");
+                setDosageAmount("");
+              }}
+              aria-label="Clear"
+              className="glass-soft flex h-10 w-10 items-center justify-center rounded-2xl active:scale-90 transition"
+            >
+              <X size={18} className="text-foreground" strokeWidth={2.2} />
+            </button>
+          )}
         </div>
       </div>
 
       {/* Form fields */}
       <div className="px-5 mt-5 space-y-3">
-        <FieldRow label="Name" value="Metformin" />
-        <FieldRow label="Form" value="Tablet" />
+        <InputField label="Name" value={name} onChange={setName} placeholder="e.g. Metformin" />
+        <SelectField
+          label="Form"
+          value={form}
+          onChange={setForm}
+          options={["Tablet", "Capsule", "Softgel", "Liquid", "Drops"]}
+        />
         <div className="grid grid-cols-2 gap-3">
-          <FieldRow label="Dosage" value="500" suffix="mg" />
-          <FieldRow label="Per dose" value="1" suffix="pcs" />
+          <InputField
+            label="Dosage"
+            value={dosageAmount}
+            onChange={setDosageAmount}
+            placeholder="500"
+            type="number"
+          />
+          <SelectField label="Unit" value={dosageUnit} onChange={setDosageUnit} options={["mg", "IU", "ml", "g"]} />
         </div>
       </div>
 
-      {/* Frequency segmented */}
+      {/* Frequency */}
       <div className="px-5 mt-5">
         <p className="text-[12px] font-semibold uppercase tracking-wider text-foreground/55 mb-2 ml-1">
           Frequency
         </p>
         <div className="glass flex p-1.5" style={{ borderRadius: 20 }}>
-          {["Daily", "Weekly", "As needed"].map((opt, i) => (
-            <button
-              key={opt}
-              className={`flex-1 rounded-2xl py-2.5 text-[13px] font-semibold transition ${
-                i === 0 ? "text-white" : "text-foreground/60"
-              }`}
-              style={
-                i === 0
-                  ? {
-                      background: "linear-gradient(135deg, #5B9BD5, #3A7BD5)",
-                      boxShadow: "0 6px 14px -4px rgba(74,144,226,0.5)",
-                    }
-                  : {}
-              }
-            >
-              {opt}
-            </button>
-          ))}
+          {(["Daily", "Weekly", "As needed"] as const).map((opt) => {
+            const active = frequency === opt;
+            return (
+              <button
+                key={opt}
+                onClick={() => setFrequency(opt)}
+                className={`flex-1 rounded-2xl py-2.5 text-[13px] font-semibold transition active:scale-95 ${
+                  active ? "text-white" : "text-foreground/60"
+                }`}
+                style={
+                  active
+                    ? {
+                        background: "linear-gradient(135deg, #5B9BD5, #3A7BD5)",
+                        boxShadow: "0 6px 14px -4px rgba(74,144,226,0.5)",
+                      }
+                    : {}
+                }
+              >
+                {opt}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Time of day with toggles */}
-      <div className="px-5 mt-5">
-        <p className="text-[12px] font-semibold uppercase tracking-wider text-foreground/55 mb-2 ml-1">
-          Schedule
-        </p>
-        <div className="space-y-2.5">
-          <TimeToggle icon={Sun} tone="from-[#FFD89B] to-[#F4A261]" label="Morning" hour="08:00" enabled />
-          <TimeToggle icon={Sunset} tone="from-[#FFB997] to-[#E76F51]" label="Afternoon" hour="14:00" />
-          <TimeToggle icon={Moon} tone="from-[#A4B8E0] to-[#5B6FB0]" label="Evening" hour="21:00" enabled />
+      {/* Schedule */}
+      {frequency !== "As needed" && (
+        <div className="px-5 mt-5">
+          <p className="text-[12px] font-semibold uppercase tracking-wider text-foreground/55 mb-2 ml-1">
+            Schedule
+          </p>
+          <div className="space-y-2.5">
+            <TimeToggle
+              icon={Sun}
+              tone="from-[#FFD89B] to-[#F4A261]"
+              label="Morning"
+              time={slots.morning.time}
+              onTimeChange={(t) => setSlotTime("morning", t)}
+              enabled={slots.morning.on}
+              onToggle={() => toggleSlot("morning")}
+            />
+            <TimeToggle
+              icon={Sunset}
+              tone="from-[#FFB997] to-[#E76F51]"
+              label="Afternoon"
+              time={slots.afternoon.time}
+              onTimeChange={(t) => setSlotTime("afternoon", t)}
+              enabled={slots.afternoon.on}
+              onToggle={() => toggleSlot("afternoon")}
+            />
+            <TimeToggle
+              icon={Moon}
+              tone="from-[#A4B8E0] to-[#5B6FB0]"
+              label="Evening"
+              time={slots.evening.time}
+              onTimeChange={(t) => setSlotTime("evening", t)}
+              enabled={slots.evening.on}
+              onToggle={() => toggleSlot("evening")}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Reminder */}
       <div className="px-5 mt-5">
@@ -98,14 +219,16 @@ const AddMedicationScreen = () => {
             <p className="text-[14px] font-semibold text-foreground">Smart reminders</p>
             <p className="text-[12px] text-foreground/55">Notify 5 minutes before each dose</p>
           </div>
-          <Toggle on />
+          <Toggle on={reminders} onClick={() => setReminders((v) => !v)} />
         </div>
       </div>
 
       {/* CTA */}
       <div className="px-5 mt-6">
         <button
-          className="w-full rounded-full py-4 text-[15px] font-semibold text-white"
+          onClick={handleSave}
+          className="w-full rounded-full py-4 text-[15px] font-semibold text-white active:scale-[0.98] transition disabled:opacity-50"
+          disabled={!name.trim() || !dosageAmount.trim()}
           style={{
             background: "linear-gradient(135deg, #5B9BD5 0%, #4A90E2 50%, #3A7BD5 100%)",
             boxShadow: "0 12px 28px -6px rgba(74,144,226,0.6), inset 0 1px 1px rgba(255,255,255,0.4)",
@@ -120,17 +243,75 @@ const AddMedicationScreen = () => {
   );
 };
 
-const FieldRow = ({ label, value, suffix }: any) => (
-  <div className="glass px-4 py-3 flex items-center justify-between" style={{ borderRadius: 20 }}>
-    <div className="flex-1 min-w-0">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground/50">{label}</p>
-      <p className="text-[15px] font-semibold text-foreground mt-0.5 truncate">{value}</p>
-    </div>
-    {suffix && <span className="text-[12px] font-semibold text-foreground/50 ml-2">{suffix}</span>}
+const InputField = ({
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  type?: string;
+}) => (
+  <div className="glass px-4 py-2.5" style={{ borderRadius: 20 }}>
+    <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground/50">{label}</p>
+    <input
+      type={type}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="w-full bg-transparent text-[15px] font-semibold text-foreground outline-none placeholder:text-foreground/30 mt-0.5"
+    />
   </div>
 );
 
-const TimeToggle = ({ icon: Icon, tone, label, hour, enabled }: any) => (
+const SelectField = ({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: string[];
+}) => (
+  <div className="glass px-4 py-2.5" style={{ borderRadius: 20 }}>
+    <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground/50">{label}</p>
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="w-full bg-transparent text-[15px] font-semibold text-foreground outline-none mt-0.5 -ml-0.5"
+    >
+      {options.map((opt) => (
+        <option key={opt} value={opt}>
+          {opt}
+        </option>
+      ))}
+    </select>
+  </div>
+);
+
+const TimeToggle = ({
+  icon: Icon,
+  tone,
+  label,
+  time,
+  onTimeChange,
+  enabled,
+  onToggle,
+}: {
+  icon: any;
+  tone: string;
+  label: string;
+  time: string;
+  onTimeChange: (t: string) => void;
+  enabled: boolean;
+  onToggle: () => void;
+}) => (
   <div className="glass flex items-center gap-3 p-3" style={{ borderRadius: 20 }}>
     <div
       className={`flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br ${tone}`}
@@ -140,15 +321,24 @@ const TimeToggle = ({ icon: Icon, tone, label, hour, enabled }: any) => (
     </div>
     <div className="flex-1">
       <p className="text-[14px] font-semibold text-foreground leading-none">{label}</p>
-      <p className="text-[11.5px] text-foreground/55 mt-1">{hour}</p>
+      <input
+        type="time"
+        value={time}
+        onChange={(e) => onTimeChange(e.target.value)}
+        disabled={!enabled}
+        className="bg-transparent text-[11.5px] text-foreground/70 mt-1 outline-none disabled:opacity-50"
+      />
     </div>
-    <Toggle on={enabled} />
+    <Toggle on={enabled} onClick={onToggle} />
   </div>
 );
 
-const Toggle = ({ on }: { on?: boolean }) => (
-  <div
-    className={`relative h-7 w-12 rounded-full transition ${on ? "" : "bg-white/50 border border-white/70"}`}
+const Toggle = ({ on, onClick }: { on: boolean; onClick: () => void }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-pressed={on}
+    className={`relative h-7 w-12 rounded-full transition active:scale-95 ${on ? "" : "bg-white/50 border border-white/70"}`}
     style={
       on
         ? {
@@ -162,7 +352,7 @@ const Toggle = ({ on }: { on?: boolean }) => (
       className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`}
       style={{ boxShadow: "0 2px 6px rgba(0,0,0,0.2)" }}
     />
-  </div>
+  </button>
 );
 
 export default AddMedicationScreen;
