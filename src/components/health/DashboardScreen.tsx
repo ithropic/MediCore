@@ -38,12 +38,12 @@ const DashboardScreen = () => {
             style={{ boxShadow: "0 4px 12px rgba(31,42,55,0.15)" }}
           >
             <div className="h-full w-full rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white font-semibold">
-              RY
+              EM
             </div>
           </div>
           <div className="text-left">
             <p className="text-[13px] text-foreground/60">Good morning</p>
-            <p className="text-[17px] font-semibold text-foreground -mt-0.5">Rayen</p>
+            <p className="text-[17px] font-semibold text-foreground -mt-0.5">Emma Carter</p>
           </div>
         </button>
         <button
