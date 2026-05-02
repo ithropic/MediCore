@@ -28,17 +28,21 @@ const Index = () => {
         <PhoneFrame>
           {/* mode="wait" ensures screens don't overlap during transition */}
           <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              className="h-full w-full"
-            >
-              {element}
-            </motion.div>
-          </AnimatePresence>
+  <motion.div
+    key={location.pathname}
+    initial={{ opacity: 0, x: 10 }}  /* Reduced distance from 20 to 10 */
+    animate={{ opacity: 1, x: 0 }}
+    exit={{ opacity: 0, x: -10 }}    /* Reduced distance */
+    transition={{ 
+      duration: 0.15,                /* Sped up from 0.25 to 0.15 (150ms) */
+      ease: [0.22, 1, 0.36, 1]       /* Native-feeling "fluid" easing curve */
+    }}
+    // Added the page-transition-wrapper class we put in index.css
+    className="h-full w-full page-transition-wrapper" 
+  >
+    {element}
+  </motion.div>
+</AnimatePresence>
         </PhoneFrame>
       </section>
     </main>

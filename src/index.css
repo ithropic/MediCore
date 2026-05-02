@@ -118,3 +118,11 @@
 /* Custom scrollbar hidden for mobile feel */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+.page-transition-wrapper {
+  /* This tells the phone to use the graphics card */
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  perspective: 1000;
+}
