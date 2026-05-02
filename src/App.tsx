@@ -13,15 +13,17 @@ import PlannerScreen from "./components/health/PlannerScreen";
 import AddMedicationScreen from "./components/health/AddMedicationScreen";
 import ProfileScreen from "./components/health/ProfileScreen";
 import AssistantScreen from "./components/health/AssistantScreen";
+import { MedicationProvider } from "./store/MedicationStore";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
+    <MedicationProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />}>
             <Route index element={<DashboardScreen />} />
