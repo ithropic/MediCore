@@ -6,26 +6,19 @@ const corsHeaders = {
 };
 
 Deno.serve(async (req) => {
-  // Handle CORS for the frontend
+  // Handle CORS
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   try {
     const body = await req.json();
-    
-    // Lovable's frontend usually sends an array of messages
-    const messages = body.messages || [];
-    const userMessage = messages.length > 0 
-      ? messages[messages.length - 1].content 
-      : (body.prompt || "Hello");
+    const userMessage = body.prompt || (body.messages && body.messages[body.messages.length - 1]?.content) || "Hello";
 
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) throw new Error("GEMINI_API_KEY is missing in Supabase secrets.");
 
-    console.log("Calling Gemini Directly...");
-
-    // Direct fetch to Google Gemini
+    // Direct call to Google Gemini 1.5 Flash
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -42,16 +35,16 @@ Deno.serve(async (req) => {
 
     const botText = data.candidates[0].content.parts[0].text;
 
-    // Send it back in the exact format Lovable's frontend expects
+    // Send back response in the format your AssistantScreen expects
     return new Response(
       JSON.stringify({ 
-        choices: [{ message: { role: 'assistant', content: botText } }]
+        choices: [{ message: { role: 'assistant', content: botText } }],
+        text: botText 
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
   } catch (error) {
-    console.error("Worker Error:", error.message);
     return new Response(JSON.stringify({ error: error.message }), { 
       status: 500, 
       headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
