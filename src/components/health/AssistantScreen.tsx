@@ -36,39 +36,28 @@ const AssistantScreen = () => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, thinking]);
 
-  const respond = async (q: string) => {
-    try {
-      console.log("Sending message to Supabase/Gemini...");
+ const respond = async (userText: string) => {
+  try {
+    const { data, error } = await supabase.functions.invoke('ai-assistant', {
+      body: { prompt: userText }
+    });
 
-      // Call your Supabase Edge Function
-      const { data, error } = await supabase.functions.invoke('ai-assistant', {
-        body: { prompt: q }
-      });
-
-      if (error) {
-        console.error("Supabase Error:", error);
-        return "Sorry, I had trouble connecting to my brain. Please try again.";
-      }
-
-      console.log("Gemini Reply Data:", data);
-
-      // Extract the text from the Gemini response
-      const aiText = data?.choices?.[0]?.message?.content || data?.text || data?.reply;
-      
-      if (aiText) {
-        return aiText;
-      } else {
-        return "I received an empty response from Gemini.";
-      }
-
-    } catch (err) {
-      console.error("Chat Error:", err);
-      return "An unexpected error occurred while talking to Gemini.";
+    if (error) {
+      console.error("Supabase Error:", error);
+      return "I couldn't connect to the server.";
     }
-  };
+
+    // Notice we are just looking for 'data.reply' now, which matches Step 2!
+    return data.reply || "I didn't understand that.";
+
+  } catch (err) {
+    console.error("Chat Error:", err);
+    return "Something went wrong.";
+  }
+};
 
   // FIX: Added 'async' and removed 'setTimeout' so it properly waits for Gemini
-  const send = async (textOverride?: string) => {
+ const send = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
     if (!text || thinking) return;
     
@@ -76,10 +65,13 @@ const AssistantScreen = () => {
     setMessages((prev) => [...prev, { role: "user", content: text }]);
     setThinking(true);
     
-    // FIX: Added 'await' here
+    // 1. Call the backend and WAIT for the reply
     const reply = await respond(text);
     
+    // 2. Add Gemini's reply to the chat
     setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+    
+    // 3. Stop the typing animation
     setThinking(false);
   };
 
