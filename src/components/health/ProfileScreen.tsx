@@ -1,13 +1,29 @@
-import { ChevronRight, Bell, Shield, HeartPulse, Settings, LogOut } from "lucide-react";
+import { ChevronRight, Bell, Shield, HeartPulse, Settings, LogOut, ChevronLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import BottomNav from "./BottomNav";
+import { useMedications } from "@/store/MedicationStore";
 
 const ProfileScreen = () => {
+  const navigate = useNavigate();
+  const { medications, adherenceRate } = useMedications();
+
   return (
     <div className="relative min-h-full pb-32 pt-2">
-      <div className="px-6 pt-4">
-        <p className="text-[11px] uppercase tracking-wider font-semibold text-foreground/50">
-          Profile
-        </p>
+      <div className="flex items-center justify-between px-5 pt-4">
+        <button
+          onClick={() => navigate(-1)}
+          aria-label="Back"
+          className="glass flex h-11 w-11 items-center justify-center rounded-2xl active:scale-95 transition"
+        >
+          <ChevronLeft size={20} className="text-foreground" />
+        </button>
+        <p className="text-[17px] font-bold text-foreground">Profile</p>
+        <div className="h-11 w-11" />
+      </div>
+
+      <div className="px-6 pt-3">
+        <p className="text-[11px] uppercase tracking-wider font-semibold text-foreground/50">Account</p>
         <h1 className="text-[24px] font-bold text-foreground -mt-0.5">Emma Carter</h1>
       </div>
 
@@ -29,16 +45,20 @@ const ProfileScreen = () => {
 
       <div className="px-5 mt-4 grid grid-cols-3 gap-3">
         <Stat label="Streak" value="14d" />
-        <Stat label="Adherence" value="86%" />
-        <Stat label="Meds" value="3" />
+        <Stat label="Adherence" value={`${adherenceRate}%`} />
+        <Stat label="Meds" value={String(medications.length)} />
       </div>
 
       <div className="px-5 mt-5 space-y-2.5">
-        <Row icon={HeartPulse} label="Health profile" />
-        <Row icon={Bell} label="Notifications" />
-        <Row icon={Shield} label="Privacy & data" />
-        <Row icon={Settings} label="Settings" />
-        <Row icon={LogOut} label="Sign out" />
+        <Row icon={HeartPulse} label="Health profile" onClick={() => toast("Health profile coming soon")} />
+        <Row icon={Bell} label="Notifications" onClick={() => toast("Notifications coming soon")} />
+        <Row icon={Shield} label="Privacy & data" onClick={() => toast("Privacy settings coming soon")} />
+        <Row icon={Settings} label="Settings" onClick={() => toast("Settings coming soon")} />
+        <Row
+          icon={LogOut}
+          label="Sign out"
+          onClick={() => toast.success("Signed out (demo)")}
+        />
       </div>
 
       <BottomNav />
@@ -53,9 +73,10 @@ const Stat = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-const Row = ({ icon: Icon, label }: any) => (
+const Row = ({ icon: Icon, label, onClick }: { icon: any; label: string; onClick: () => void }) => (
   <button
-    className="glass w-full flex items-center gap-3 p-3.5"
+    onClick={onClick}
+    className="glass w-full flex items-center gap-3 p-3.5 active:scale-[0.98] transition hover:bg-white/40"
     style={{ borderRadius: 20 }}
   >
     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/60">
