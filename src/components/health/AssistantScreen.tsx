@@ -63,8 +63,10 @@ const AssistantScreen = () => {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke("gemini-chat", {
-        body: { message: text, history },
+      // 1. Changed "gemini-chat" to "ai-assistant"
+      // 2. Changed "message" to "prompt" so the backend understands it
+      const { data, error } = await supabase.functions.invoke("ai-assistant", {
+        body: { prompt: text },
       });
 
       if (error) throw error;

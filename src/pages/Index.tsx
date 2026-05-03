@@ -27,18 +27,17 @@ const Index = () => {
       <section className="mx-auto flex justify-center">
         <PhoneFrame>
           {/* mode="wait" ensures screens don't overlap during transition */}
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="popLayout">
   <motion.div
     key={location.pathname}
-    initial={{ opacity: 0, x: 10 }}  /* Reduced distance from 20 to 10 */
+    initial={{ opacity: 0, x: 15 }}
     animate={{ opacity: 1, x: 0 }}
-    exit={{ opacity: 0, x: -10 }}    /* Reduced distance */
+    exit={{ opacity: 0, x: -15 }}
     transition={{ 
-      duration: 0.15,                /* Sped up from 0.25 to 0.15 (150ms) */
-      ease: [0.22, 1, 0.36, 1]       /* Native-feeling "fluid" easing curve */
+      duration: 0.2,           /* Fast but visible animation */
+      ease: "circOut"          /* Starts fast, decelerates smoothly */
     }}
-    // Added the page-transition-wrapper class we put in index.css
-    className="h-full w-full page-transition-wrapper" 
+    className="h-full w-full page-transition-wrapper"
   >
     {element}
   </motion.div>
