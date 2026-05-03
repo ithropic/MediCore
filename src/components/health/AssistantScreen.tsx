@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import BottomNav from "./BottomNav";
 import { useMedications } from "@/store/MedicationStore";
+import { useUser } from "@/store/UserStore";
 import { supabase } from "@/integrations/supabase/client";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -17,13 +18,15 @@ const SUGGESTIONS = [
 
 const AssistantScreen = () => {
   const { takenCountToday, totalDosesToday, getNextDose, medications } = useMedications();
+  const { user } = useUser();
 
   const greeting = (() => {
     const next = getNextDose();
     const medList = medications.length
       ? medications.map((m) => m.name).join(", ")
       : "no medications yet";
-    return `Hi! I'm **Pulse**, your medication assistant.\n\nYou've taken **${takenCountToday}/${totalDosesToday}** doses today.${
+    const nameGreeting = user?.name ? `Hi ${user.name}! I'm **Pulse**` : `Hi! I'm **Pulse**`;
+    return `${nameGreeting}, your medication assistant.\n\nYou've taken **${takenCountToday}/${totalDosesToday}** doses today.${
       next ? ` Your next dose is **${next.med.name}** at **${next.time}**.` : ""
     }\n\nCurrent meds: ${medList}.\n\nAsk me anything about your treatment.`;
   })();

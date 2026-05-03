@@ -3,10 +3,26 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import BottomNav from "./BottomNav";
 import { useMedications } from "@/store/MedicationStore";
+import { useUser } from "@/store/UserStore";
 
 const ProfileScreen = () => {
   const navigate = useNavigate();
   const { medications, adherenceRate } = useMedications();
+  const { user, clearUser } = useUser();
+
+  const displayName = user?.name || "Friend";
+  const initials = displayName
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+
+  const handleSignOut = () => {
+    clearUser();
+    toast.success("Signed out");
+    navigate("/", { replace: true });
+  };
 
   return (
     <div className="relative min-h-full pb-32 pt-2">
@@ -24,7 +40,7 @@ const ProfileScreen = () => {
 
       <div className="px-6 pt-3">
         <p className="text-[11px] uppercase tracking-wider font-semibold text-foreground/50">Account</p>
-        <h1 className="text-[24px] font-bold text-foreground -mt-0.5">Emma Carter</h1>
+        <h1 className="text-[24px] font-bold text-foreground -mt-0.5">{displayName}</h1>
       </div>
 
       <div className="px-5 mt-5">
@@ -33,12 +49,14 @@ const ProfileScreen = () => {
             className="h-16 w-16 rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white text-[20px] font-semibold"
             style={{ boxShadow: "0 6px 16px -4px rgba(74,144,226,0.5)" }}
           >
-            EM
+            {initials}
           </div>
           <div className="flex-1">
-            <p className="text-[15px] font-semibold text-foreground">Emma Carter</p>
-            <p className="text-[12px] text-foreground/60">emma.c@pulse.health</p>
-            <p className="text-[11px] text-foreground/50 mt-0.5">Age 34 · Type 2 diabetes</p>
+            <p className="text-[15px] font-semibold text-foreground">{displayName}</p>
+            <p className="text-[12px] text-foreground/60">{user?.email || "No email set"}</p>
+            {user?.condition && (
+              <p className="text-[11px] text-foreground/50 mt-0.5">{user.condition}</p>
+            )}
           </div>
         </div>
       </div>
@@ -57,7 +75,7 @@ const ProfileScreen = () => {
         <Row
           icon={LogOut}
           label="Sign out"
-          onClick={() => toast.success("Signed out (demo)")}
+          onClick={handleSignOut}
         />
       </div>
 

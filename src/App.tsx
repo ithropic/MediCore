@@ -14,30 +14,33 @@ import AddMedicationScreen from "./components/health/AddMedicationScreen";
 import ProfileScreen from "./components/health/ProfileScreen";
 import AssistantScreen from "./components/health/AssistantScreen";
 import { MedicationProvider } from "./store/MedicationStore";
+import { UserProvider } from "./store/UserStore";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <MedicationProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />}>
-            <Route index element={<DashboardScreen />} />
-            <Route path="planner" element={<PlannerScreen />} />
-            <Route path="add" element={<AddMedicationScreen />} />
-            <Route path="assistant" element={<AssistantScreen />} />
-            <Route path="profile" element={<ProfileScreen />} />
-          </Route>
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-    </MedicationProvider>
+    <UserProvider>
+      <MedicationProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />}>
+                <Route index element={<DashboardScreen />} />
+                <Route path="planner" element={<PlannerScreen />} />
+                <Route path="add" element={<AddMedicationScreen />} />
+                <Route path="assistant" element={<AssistantScreen />} />
+                <Route path="profile" element={<ProfileScreen />} />
+              </Route>
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </MedicationProvider>
+    </UserProvider>
   </QueryClientProvider>
 );
 

@@ -1,12 +1,15 @@
 import { useLocation, useOutlet } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import PhoneFrame from "@/components/health/PhoneFrame";
+import LandingScreen from "@/components/health/LandingScreen";
+import { useUser } from "@/store/UserStore";
 
 const Index = () => {
   const location = useLocation();
+  const { isOnboarded } = useUser();
   
-  // useOutlet is the secret weapon here. It holds onto the old screen's 
-  // data just long enough for the exit animation to finish.
+  // useOutlet holds onto the old screen's data just long enough
+  // for the exit animation to finish.
   const element = useOutlet();
 
   return (
@@ -26,22 +29,31 @@ const Index = () => {
 
       <section className="mx-auto flex justify-center">
         <PhoneFrame>
-          {/* FIXED: Changed to wait so the old screen completely fades out BEFORE the new one starts loading, killing the double-render flash */}
-          <AnimatePresence mode="wait">
-           <motion.div
-  key={location.pathname}
-  initial={{ opacity: 0, x: 10 }} // Reduced distance from 15 to 10 for a tighter feel
-  animate={{ opacity: 1, x: 0 }}
-  exit={{ opacity: 0, x: -10 }}
-  transition={{ 
-    duration: 0.18, // Was 0.25
-    ease: "easeOut" // Cleaner for fast transitions
-  }}
-  className="h-full w-full page-transition-wrapper"
->
-              {element}
+          {isOnboarded ? (
+            /* FIXED: Changed to wait so the old screen completely fades out BEFORE the new one starts loading, killing the double-render flash */
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={location.pathname}
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                className="h-full w-full page-transition-wrapper"
+              >
+                {element}
+              </motion.div>
+            </AnimatePresence>
+          ) : (
+            <motion.div
+              key="landing"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className="h-full w-full page-transition-wrapper"
+            >
+              <LandingScreen />
             </motion.div>
-          </AnimatePresence>
+          )}
         </PhoneFrame>
       </section>
     </main>
