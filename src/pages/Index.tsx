@@ -28,17 +28,17 @@ const Index = () => {
         <PhoneFrame>
           {/* FIXED: Changed to wait so the old screen completely fades out BEFORE the new one starts loading, killing the double-render flash */}
           <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, x: 15 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -15 }}
-              transition={{ 
-                duration: 0.25,          /* Slightly longer to let the CSS catch up */
-                ease: "circOut"          /* Starts fast, decelerates smoothly */
-              }}
-              className="h-full w-full page-transition-wrapper"
-            >
+           <motion.div
+  key={location.pathname}
+  initial={{ opacity: 0, x: 10 }} // Reduced distance from 15 to 10 for a tighter feel
+  animate={{ opacity: 1, x: 0 }}
+  exit={{ opacity: 0, x: -10 }}
+  transition={{ 
+    duration: 0.18, // Was 0.25
+    ease: "easeOut" // Cleaner for fast transitions
+  }}
+  className="h-full w-full page-transition-wrapper"
+>
               {element}
             </motion.div>
           </AnimatePresence>
