@@ -152,15 +152,19 @@ a, button, [role="button"], input, select, textarea {
   }
 
   .animate-slide-up {
+    opacity: 0; /* Prevents the initial flash */
     animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
   .animate-fade-in {
+    opacity: 0; /* Prevents the initial flash */
     animation: fade-in 0.3s ease-out forwards;
   }
   .animate-scale-in {
+    opacity: 0; /* Prevents the initial flash */
     animation: scale-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
   .animate-message-pop {
+    opacity: 0; /* Prevents the initial flash */
     animation: message-pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
   }
 }

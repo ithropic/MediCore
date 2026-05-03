@@ -26,22 +26,22 @@ const Index = () => {
 
       <section className="mx-auto flex justify-center">
         <PhoneFrame>
-          {/* mode="wait" ensures screens don't overlap during transition */}
-          <AnimatePresence mode="popLayout">
-  <motion.div
-    key={location.pathname}
-    initial={{ opacity: 0, x: 15 }}
-    animate={{ opacity: 1, x: 0 }}
-    exit={{ opacity: 0, x: -15 }}
-    transition={{ 
-      duration: 0.2,           /* Fast but visible animation */
-      ease: "circOut"          /* Starts fast, decelerates smoothly */
-    }}
-    className="h-full w-full page-transition-wrapper"
-  >
-    {element}
-  </motion.div>
-</AnimatePresence>
+          {/* FIXED: Changed to wait so the old screen completely fades out BEFORE the new one starts loading, killing the double-render flash */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, x: 15 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -15 }}
+              transition={{ 
+                duration: 0.25,          /* Slightly longer to let the CSS catch up */
+                ease: "circOut"          /* Starts fast, decelerates smoothly */
+              }}
+              className="h-full w-full page-transition-wrapper"
+            >
+              {element}
+            </motion.div>
+          </AnimatePresence>
         </PhoneFrame>
       </section>
     </main>
