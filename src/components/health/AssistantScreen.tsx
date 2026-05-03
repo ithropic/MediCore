@@ -1,78 +1,85 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Send, Mic, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import ReactMarkdown from "react-markdown";
 import BottomNav from "./BottomNav";
-import { useMedications, timeOfDay } from "@/store/MedicationStore";
+import { useMedications } from "@/store/MedicationStore";
 import { supabase } from "@/integrations/supabase/client";
 
-type ChatMsg = { role: "user" | "assistant"; content: string };
+type Message = { role: "user" | "assistant"; content: string };
 
 const SUGGESTIONS = [
   "When is my next dose?",
-  "What should I take?",
+  "Explain my medications",
   "Show my progress",
-  "List my medications",
+  "Any side effects to watch for?",
 ];
 
 const AssistantScreen = () => {
-  const navigate = useNavigate();
-  const { medications, takenCountToday, totalDosesToday, adherenceRate, isTaken, getNextDose } =
-    useMedications();
+  const { takenCountToday, totalDosesToday, getNextDose, medications } = useMedications();
 
   const greeting = (() => {
     const next = getNextDose();
-    return `Hi! I'm Pulse, your medication assistant.\n\nYou've taken **${takenCountToday}/${totalDosesToday}** doses today.${
-      next ? ` Your next dose is **${next.med.name}** at **${next.time}** (in ${next.minutesUntil} min).` : ""
-    }\n\nTry asking me about your next dose, your progress, or what to take.`;
+    const medList = medications.length
+      ? medications.map((m) => m.name).join(", ")
+      : "no medications yet";
+    return `Hi! I'm **Pulse**, your medication assistant.\n\nYou've taken **${takenCountToday}/${totalDosesToday}** doses today.${
+      next ? ` Your next dose is **${next.med.name}** at **${next.time}**.` : ""
+    }\n\nCurrent meds: ${medList}.\n\nAsk me anything about your treatment.`;
   })();
 
-  const [messages, setMessages] = useState<ChatMsg[]>([{ role: "assistant", content: greeting }]);
+  const [messages, setMessages] = useState<Message[]>([
+    { role: "assistant", content: greeting },
+  ]);
   const [input, setInput] = useState("");
-  const [thinking, setThinking] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [streamingText, setStreamingText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, thinking]);
+  }, [messages, loading, streamingText]);
 
- const respond = async (userText: string) => {
-  try {
-    const { data, error } = await supabase.functions.invoke('ai-assistant', {
-      body: { prompt: userText }
-    });
-
-    if (error) {
-      console.error("Supabase Error:", error);
-      return "I couldn't connect to the server.";
+  const streamReply = async (full: string) => {
+    setStreamingText("");
+    for (let i = 1; i <= full.length; i++) {
+      setStreamingText(full.slice(0, i));
+      // small delay; faster for long replies
+      await new Promise((r) => setTimeout(r, full.length > 400 ? 6 : 14));
     }
+    setMessages((prev) => [...prev, { role: "assistant", content: full }]);
+    setStreamingText("");
+  };
 
-    // Notice we are just looking for 'data.reply' now, which matches Step 2!
-    return data.reply || "I didn't understand that.";
-
-  } catch (err) {
-    console.error("Chat Error:", err);
-    return "Something went wrong.";
-  }
-};
-
-  // FIX: Added 'async' and removed 'setTimeout' so it properly waits for Gemini
- const send = async (textOverride?: string) => {
+  const send = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
-    if (!text || thinking) return;
-    
+    if (!text || loading) return;
+
+    const newUserMsg: Message = { role: "user", content: text };
+    const history = messages; // current history (excluding new message)
+
     setInput("");
-    setMessages((prev) => [...prev, { role: "user", content: text }]);
-    setThinking(true);
-    
-    // 1. Call the backend and WAIT for the reply
-    const reply = await respond(text);
-    
-    // 2. Add Gemini's reply to the chat
-    setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
-    
-    // 3. Stop the typing animation
-    setThinking(false);
+    setMessages((prev) => [...prev, newUserMsg]);
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("gemini-chat", {
+        body: { message: text, history },
+      });
+
+      if (error) throw error;
+      const reply: string = data?.reply ?? "I didn't catch that. Could you rephrase?";
+      setLoading(false);
+      await streamReply(reply);
+    } catch (err) {
+      console.error(err);
+      setLoading(false);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: "Sorry, I couldn't reach the AI service. Please try again." },
+      ]);
+      toast.error("Failed to get a response");
+    }
   };
 
   return (
@@ -83,7 +90,8 @@ const AssistantScreen = () => {
             className="flex h-11 w-11 items-center justify-center rounded-2xl"
             style={{
               background: "linear-gradient(135deg, #5B9BD5, #3A7BD5)",
-              boxShadow: "0 6px 16px -4px rgba(74,144,226,0.55), inset 0 1px 1px rgba(255,255,255,0.4)",
+              boxShadow:
+                "0 6px 16px -4px rgba(74,144,226,0.55), inset 0 1px 1px rgba(255,255,255,0.4)",
             }}
           >
             <Sparkles size={20} className="text-white" strokeWidth={2.2} />
@@ -103,10 +111,11 @@ const AssistantScreen = () => {
           {messages.map((m, i) => (
             <Bubble key={i} msg={m} />
           ))}
-          {thinking && <TypingBubble />}
+          {streamingText && <Bubble msg={{ role: "assistant", content: streamingText }} />}
+          {loading && <TypingBubble />}
         </div>
 
-        {messages.length <= 1 && !thinking && (
+        {messages.length <= 1 && !loading && !streamingText && (
           <div className="mt-3 flex flex-wrap gap-2">
             {SUGGESTIONS.map((s) => (
               <button
@@ -132,8 +141,9 @@ const AssistantScreen = () => {
                 send();
               }
             }}
-            placeholder="Ask about your meds…"
-            className="flex-1 bg-transparent px-2 text-[14px] text-foreground placeholder:text-foreground/45 outline-none"
+            disabled={loading}
+            placeholder={loading ? "Pulse is typing…" : "Ask about your meds…"}
+            className="flex-1 bg-transparent px-2 text-[14px] text-foreground placeholder:text-foreground/45 outline-none disabled:opacity-60"
             aria-label="Message"
           />
           <button
@@ -147,7 +157,7 @@ const AssistantScreen = () => {
           <button
             type="button"
             aria-label="Send"
-            disabled={!input.trim() || thinking}
+            disabled={!input.trim() || loading}
             onClick={() => send()}
             className="flex h-9 w-9 items-center justify-center rounded-full text-white disabled:opacity-50 active:scale-90 transition"
             style={{
@@ -165,24 +175,35 @@ const AssistantScreen = () => {
   );
 };
 
-const Bubble = ({ msg }: { msg: ChatMsg }) => {
+const Bubble = ({ msg }: { msg: Message }) => {
   const isUser = msg.role === "user";
   return (
-    <div className={`flex ${isUser ? "justify-end" : "justify-start"} animate-in fade-in slide-in-from-bottom-1 duration-300`}>
+    <div
+      className={`flex ${isUser ? "justify-end" : "justify-start"} animate-in fade-in slide-in-from-bottom-1 duration-300`}
+    >
       <div
-        className={`max-w-[82%] px-3.5 py-2.5 text-[14px] leading-snug whitespace-pre-wrap ${isUser ? "text-white" : "glass text-foreground"}`}
+        className={`max-w-[82%] px-3.5 py-2.5 text-[14px] leading-snug ${
+          isUser ? "text-white" : "glass text-foreground"
+        }`}
         style={{
           borderRadius: 22,
           ...(isUser
             ? {
                 background: "linear-gradient(135deg, #5B9BD5 0%, #4A90E2 60%, #3A7BD5 100%)",
-                boxShadow: "0 8px 18px -6px rgba(74,144,226,0.55), inset 0 1px 1px rgba(255,255,255,0.35)",
+                boxShadow:
+                  "0 8px 18px -6px rgba(74,144,226,0.55), inset 0 1px 1px rgba(255,255,255,0.35)",
                 borderBottomRightRadius: 8,
               }
             : { borderBottomLeftRadius: 8 }),
         }}
       >
-        {renderMarkdownLite(msg.content)}
+        {isUser ? (
+          <span className="whitespace-pre-wrap">{msg.content}</span>
+        ) : (
+          <div className="prose prose-sm max-w-none prose-p:my-1 prose-strong:font-semibold prose-ul:my-1 prose-ol:my-1">
+            <ReactMarkdown>{msg.content}</ReactMarkdown>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -190,7 +211,10 @@ const Bubble = ({ msg }: { msg: ChatMsg }) => {
 
 const TypingBubble = () => (
   <div className="flex justify-start">
-    <div className="glass flex items-center gap-1.5 px-4 py-3" style={{ borderRadius: 22, borderBottomLeftRadius: 8 }}>
+    <div
+      className="glass flex items-center gap-1.5 px-4 py-3"
+      style={{ borderRadius: 22, borderBottomLeftRadius: 8 }}
+    >
       <Dot delay="0ms" />
       <Dot delay="150ms" />
       <Dot delay="300ms" />
@@ -204,19 +228,5 @@ const Dot = ({ delay }: { delay: string }) => (
     style={{ animationDelay: delay, animationDuration: "1s" }}
   />
 );
-
-function renderMarkdownLite(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((p, i) => {
-    if (p.startsWith("**") && p.endsWith("**")) {
-      return (
-        <strong key={i} className="font-semibold">
-          {p.slice(2, -2)}
-        </strong>
-      );
-    }
-    return <span key={i}>{p}</span>;
-  });
-}
 
 export default AssistantScreen;
