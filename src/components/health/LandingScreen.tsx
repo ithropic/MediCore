@@ -65,7 +65,7 @@ const LandingScreen = () => {
           </div>
           <div className="text-left">
             <p className="text-[13px] text-foreground/60">Welcome to</p>
-            <p className="text-[17px] font-semibold text-foreground -mt-0.5">Pulse</p>
+            <p className="text-[17px] font-semibold text-foreground -mt-0.5">MediCore</p>
           </div>
         </div>
         <span className="glass flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold text-foreground/70">
@@ -109,11 +109,10 @@ const LandingScreen = () => {
                 if (errors.name) setErrors((prev) => ({ ...prev, name: "" }));
               }}
               placeholder="Your first name"
-              className={`w-full bg-white/40 border px-4 py-3 text-[14px] outline-none transition-all placeholder:text-foreground/40 ${
-                errors.name
+              className={`w-full bg-white/40 border px-4 py-3 text-[14px] outline-none transition-all placeholder:text-foreground/40 ${errors.name
                   ? "border-red-400/60 ring-1 ring-red-400/40"
                   : "border-white/50 focus:border-[#4A90E2]/50 focus:ring-1 focus:ring-[#3A7BD5]/40"
-              }`}
+                }`}
               style={{ borderRadius: 14 }}
               autoComplete="given-name"
               autoFocus
@@ -139,11 +138,10 @@ const LandingScreen = () => {
                 if (errors.email) setErrors((prev) => ({ ...prev, email: "" }));
               }}
               placeholder="you@example.com"
-              className={`w-full bg-white/40 border px-4 py-3 text-[14px] outline-none transition-all placeholder:text-foreground/40 ${
-                errors.email
+              className={`w-full bg-white/40 border px-4 py-3 text-[14px] outline-none transition-all placeholder:text-foreground/40 ${errors.email
                   ? "border-red-400/60 ring-1 ring-red-400/40"
                   : "border-white/50 focus:border-[#4A90E2]/50 focus:ring-1 focus:ring-[#3A7BD5]/40"
-              }`}
+                }`}
               style={{ borderRadius: 14 }}
               autoComplete="email"
             />
@@ -167,18 +165,17 @@ const LandingScreen = () => {
                   key={c}
                   type="button"
                   onClick={() => setCondition(condition === c ? "" : c)}
-                  className={`px-3 py-2 text-[11px] font-semibold transition-all active:scale-95 ${
-                    condition === c
+                  className={`px-3 py-2 text-[11px] font-semibold transition-all active:scale-95 ${condition === c
                       ? "text-white"
                       : "glass text-foreground/70 hover:bg-white/40"
-                  }`}
+                    }`}
                   style={{
                     borderRadius: 14,
                     ...(condition === c
                       ? {
-                          background: "linear-gradient(135deg, #5B9BD5 0%, #3A7BD5 100%)",
-                          boxShadow: "0 2px 8px -2px rgba(74,144,226,0.5), inset 0 1px 1px rgba(255,255,255,0.4)",
-                        }
+                        background: "linear-gradient(135deg, #5B9BD5 0%, #3A7BD5 100%)",
+                        boxShadow: "0 2px 8px -2px rgba(74,144,226,0.5), inset 0 1px 1px rgba(255,255,255,0.4)",
+                      }
                       : {}),
                   }}
                 >
