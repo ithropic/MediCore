@@ -1,37 +1,82 @@
-import { useState } from "react";
-import { ChevronLeft, Pill, Sun, Sunset, Moon, Bell, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { ChevronLeft, Pill, Sun, Sunset, Moon, Bell, X, Trash2 } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import BottomNav from "./BottomNav";
 import { useMedications } from "@/store/MedicationStore";
+import { MedicationFrequency } from "@/lib/medications";
 
 type SlotKey = "morning" | "afternoon" | "evening";
-const SLOT_TIMES: Record<SlotKey, string> = {
-  morning: "08:00",
-  afternoon: "14:00",
-  evening: "21:00",
-};
+
+const WEEK_DAYS = [
+  { day: 1, label: "Mon" },
+  { day: 2, label: "Tue" },
+  { day: 3, label: "Wed" },
+  { day: 4, label: "Thu" },
+  { day: 5, label: "Fri" },
+  { day: 6, label: "Sat" },
+  { day: 0, label: "Sun" },
+];
 
 const AddMedicationScreen = () => {
   const navigate = useNavigate();
-  const { addMedication } = useMedications();
+  const [searchParams] = useSearchParams();
+  const editId = searchParams.get("edit");
+
+  const { medications, addMedication, updateMedication, removeMedication } = useMedications();
+  const editingMed = editId ? medications.find((m) => m.id === editId) : undefined;
 
   const [name, setName] = useState("");
   const [dosageAmount, setDosageAmount] = useState("");
   const [dosageUnit, setDosageUnit] = useState("mg");
   const [form, setForm] = useState("Tablet");
-  const [frequency, setFrequency] = useState<"Daily" | "Weekly" | "As needed">("Daily");
+  const [remainingPills, setRemainingPills] = useState("30");
+  const [frequency, setFrequency] = useState<MedicationFrequency>("Daily");
+  const [weeklyDays, setWeeklyDays] = useState<number[]>([1]);
+  const [instructions, setInstructions] = useState("");
   const [slots, setSlots] = useState<Record<SlotKey, { on: boolean; time: string }>>({
     morning: { on: true, time: "08:00" },
     afternoon: { on: false, time: "14:00" },
-    evening: { on: true, time: "21:00" },
+    evening: { on: false, time: "21:00" },
   });
   const [reminders, setReminders] = useState(true);
+
+  useEffect(() => {
+    if (!editingMed) return;
+    setName(editingMed.name);
+    const parts = editingMed.dosage.split(" ");
+    setDosageAmount(parts[0] ?? "");
+    setDosageUnit(parts.slice(1).join(" ") || "mg");
+    setForm(editingMed.form.charAt(0).toUpperCase() + editingMed.form.slice(1));
+    setRemainingPills(String(editingMed.remainingPills));
+    setFrequency(editingMed.frequency ?? "Daily");
+    setWeeklyDays(editingMed.weeklyDays && editingMed.weeklyDays.length ? editingMed.weeklyDays : [1]);
+    setInstructions(editingMed.instructions);
+    setReminders(editingMed.remindersEnabled ?? true);
+
+    const morningTime = editingMed.schedule.find((t) => parseInt(t.split(":")[0], 10) < 12);
+    const afternoonTime = editingMed.schedule.find((t) => {
+      const h = parseInt(t.split(":")[0], 10);
+      return h >= 12 && h < 18;
+    });
+    const eveningTime = editingMed.schedule.find((t) => parseInt(t.split(":")[0], 10) >= 18);
+
+    setSlots({
+      morning: { on: !!morningTime, time: morningTime ?? "08:00" },
+      afternoon: { on: !!afternoonTime, time: afternoonTime ?? "14:00" },
+      evening: { on: !!eveningTime, time: eveningTime ?? "21:00" },
+    });
+  }, [editingMed]);
 
   const toggleSlot = (k: SlotKey) =>
     setSlots((s) => ({ ...s, [k]: { ...s[k], on: !s[k].on } }));
   const setSlotTime = (k: SlotKey, time: string) =>
     setSlots((s) => ({ ...s, [k]: { ...s[k], time } }));
+
+  const toggleWeekday = (day: number) => {
+    setWeeklyDays((prev) =>
+      prev.includes(day) ? (prev.length > 1 ? prev.filter((d) => d !== day) : prev) : [...prev, day]
+    );
+  };
 
   const handleSave = () => {
     if (!name.trim()) {
@@ -42,30 +87,48 @@ const AddMedicationScreen = () => {
       toast.error("Please enter a dosage");
       return;
     }
-    const schedule = Object.values(slots)
-      .filter((s) => s.on)
-      .map((s) => s.time);
-    if (frequency === "Daily" && schedule.length === 0) {
-      toast.error("Pick at least one time");
+
+    const schedule =
+      frequency === "As needed"
+        ? []
+        : Object.values(slots)
+            .filter((s) => s.on)
+            .map((s) => s.time)
+            .sort();
+
+    if (frequency !== "As needed" && schedule.length === 0) {
+      toast.error("Pick at least one schedule time");
       return;
     }
 
-    addMedication({
+    const parsedSupply = Math.max(0, parseInt(remainingPills, 10) || 30);
+
+    const payload = {
       name: name.trim(),
       dosage: `${dosageAmount.trim()} ${dosageUnit}`,
       form: form.toLowerCase(),
+      frequency,
+      weeklyDays: frequency === "Weekly" ? weeklyDays : undefined,
       schedule,
-      instructions: reminders ? "Smart reminders enabled." : "",
-    });
+      instructions: instructions.trim() || (reminders ? "Smart reminders enabled." : ""),
+      remainingPills: parsedSupply,
+      remindersEnabled: reminders,
+    };
 
-    toast.success("Medication added", { description: `${name} saved to your planner` });
-    navigate("/");
+    if (editingMed) {
+      updateMedication(editingMed.id, payload);
+      toast.success("Medication updated", { description: `${payload.name} changes saved` });
+    } else {
+      addMedication(payload);
+      toast.success("Medication added", { description: `${payload.name} saved to your planner` });
+    }
+    navigate("/planner");
   };
 
   return (
-    <div className="relative min-h-full pb-32 pt-2">
+    <div className="relative min-h-full pb-28 md:pb-10 pt-2 max-w-2xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 pt-4">
+      <div className="flex items-center justify-between px-5 md:px-2 pt-3">
         <button
           onClick={() => navigate(-1)}
           aria-label="Back"
@@ -73,20 +136,22 @@ const AddMedicationScreen = () => {
         >
           <ChevronLeft size={20} className="text-foreground" />
         </button>
-        <p className="text-[17px] font-bold text-foreground">Add medication</p>
+        <p className="text-[17px] font-bold text-foreground">
+          {editingMed ? "Edit medication" : "Add medication"}
+        </p>
         <button
           onClick={handleSave}
-          className="text-[14px] font-semibold text-[#3A7BD5] active:scale-95 transition"
+          className="glass rounded-2xl px-4 py-2 text-[13.5px] font-bold text-[#3A7BD5] active:scale-95 transition"
         >
           Save
         </button>
       </div>
 
       {/* Hero preview */}
-      <div className="px-5 mt-5">
+      <div className="px-5 md:px-2 mt-4">
         <div className="glass-strong p-5 flex items-center gap-4" style={{ borderRadius: 28 }}>
           <div
-            className="flex h-16 w-16 items-center justify-center rounded-[22px]"
+            className="flex h-16 w-16 items-center justify-center rounded-[22px] flex-shrink-0"
             style={{
               background: "linear-gradient(135deg, #FFF7ED 0%, #F5E6D3 100%)",
               boxShadow: "inset 0 1px 1px rgba(255,255,255,0.7), 0 6px 16px -4px rgba(160,130,109,0.3)",
@@ -95,13 +160,15 @@ const AddMedicationScreen = () => {
             <Pill size={28} className="text-[#A0826D]" strokeWidth={2.2} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[12px] text-foreground/55 font-medium">New medication</p>
+            <p className="text-[12px] text-foreground/55 font-medium">
+              {editingMed ? "Editing medication" : "New medication"}
+            </p>
             <p className="text-[20px] font-bold text-foreground -mt-0.5 truncate">{name || "Atorvastatin"}</p>
             <p className="text-[12px] text-foreground/55">
-              {dosageAmount ? `${dosageAmount} ${dosageUnit}` : "—"}  {form}
+              {dosageAmount ? `${dosageAmount} ${dosageUnit}` : "—"} · {form} · {frequency}
             </p>
           </div>
-          {(name || dosageAmount) && (
+          {(name || dosageAmount) && !editingMed && (
             <button
               onClick={() => {
                 setName("");
@@ -117,14 +184,23 @@ const AddMedicationScreen = () => {
       </div>
 
       {/* Form fields */}
-      <div className="px-5 mt-5 space-y-3">
+      <div className="px-5 md:px-2 mt-4 space-y-3">
         <InputField label="Name" value={name} onChange={setName} placeholder="e.g. Metformin" />
-        <SelectField
-          label="Form"
-          value={form}
-          onChange={setForm}
-          options={["Tablet", "Capsule", "Softgel", "Liquid", "Drops"]}
-        />
+        <div className="grid grid-cols-2 gap-3">
+          <SelectField
+            label="Form"
+            value={form}
+            onChange={setForm}
+            options={["Tablet", "Capsule", "Softgel", "Liquid", "Drops", "Inhaler"]}
+          />
+          <InputField
+            label="Remaining supply"
+            value={remainingPills}
+            onChange={setRemainingPills}
+            placeholder="30"
+            type="number"
+          />
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <InputField
             label="Dosage"
@@ -133,12 +209,23 @@ const AddMedicationScreen = () => {
             placeholder="500"
             type="number"
           />
-          <SelectField label="Unit" value={dosageUnit} onChange={setDosageUnit} options={["mg", "IU", "ml", "g"]} />
+          <SelectField
+            label="Unit"
+            value={dosageUnit}
+            onChange={setDosageUnit}
+            options={["mg", "mcg", "IU", "ml", "g", "puffs"]}
+          />
         </div>
+        <InputField
+          label="Instructions / Notes (optional)"
+          value={instructions}
+          onChange={setInstructions}
+          placeholder="e.g. Take with food"
+        />
       </div>
 
       {/* Frequency */}
-      <div className="px-5 mt-5">
+      <div className="px-5 md:px-2 mt-5">
         <p className="text-[12px] font-semibold uppercase tracking-wider text-foreground/55 mb-2 ml-1">
           Frequency
         </p>
@@ -148,6 +235,7 @@ const AddMedicationScreen = () => {
             return (
               <button
                 key={opt}
+                type="button"
                 onClick={() => setFrequency(opt)}
                 className={`flex-1 rounded-2xl py-2.5 text-[13px] font-semibold transition active:scale-95 ${
                   active ? "text-white" : "text-foreground/60"
@@ -168,11 +256,37 @@ const AddMedicationScreen = () => {
         </div>
       </div>
 
+      {/* Weekly day picker */}
+      {frequency === "Weekly" && (
+        <div className="px-5 md:px-2 mt-4">
+          <p className="text-[12px] font-semibold uppercase tracking-wider text-foreground/55 mb-2 ml-1">
+            Repeat on days
+          </p>
+          <div className="glass p-2 grid grid-cols-7 gap-1.5" style={{ borderRadius: 20 }}>
+            {WEEK_DAYS.map(({ day, label }) => {
+              const selected = weeklyDays.includes(day);
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  onClick={() => toggleWeekday(day)}
+                  className={`rounded-xl py-2 text-[12px] font-semibold transition ${
+                    selected ? "gradient-blue text-white shadow" : "text-foreground/70 hover:bg-white/40"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Schedule */}
       {frequency !== "As needed" && (
-        <div className="px-5 mt-5">
+        <div className="px-5 md:px-2 mt-5">
           <p className="text-[12px] font-semibold uppercase tracking-wider text-foreground/55 mb-2 ml-1">
-            Schedule
+            Schedule times
           </p>
           <div className="space-y-2.5">
             <TimeToggle
@@ -207,7 +321,7 @@ const AddMedicationScreen = () => {
       )}
 
       {/* Reminder */}
-      <div className="px-5 mt-5">
+      <div className="px-5 md:px-2 mt-5">
         <div className="glass-cream flex items-center gap-3 p-4" style={{ borderRadius: 22 }}>
           <div
             className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5]"
@@ -217,14 +331,14 @@ const AddMedicationScreen = () => {
           </div>
           <div className="flex-1">
             <p className="text-[14px] font-semibold text-foreground">Smart reminders</p>
-            <p className="text-[12px] text-foreground/55">Notify 5 minutes before each dose</p>
+            <p className="text-[12px] text-foreground/55">Notify before each scheduled dose</p>
           </div>
           <Toggle on={reminders} onClick={() => setReminders((v) => !v)} />
         </div>
       </div>
 
       {/* CTA */}
-      <div className="px-5 mt-6">
+      <div className="px-5 md:px-2 mt-6 space-y-2.5">
         <button
           onClick={handleSave}
           className="w-full rounded-full py-4 text-[15px] font-semibold text-white active:scale-[0.98] transition disabled:opacity-50"
@@ -234,11 +348,24 @@ const AddMedicationScreen = () => {
             boxShadow: "0 12px 28px -6px rgba(74,144,226,0.6), inset 0 1px 1px rgba(255,255,255,0.4)",
           }}
         >
-          Add to planner
+          {editingMed ? "Update medication" : "Add to planner"}
         </button>
-      </div>
 
-      <BottomNav />
+        {editingMed && (
+          <button
+            type="button"
+            onClick={() => {
+              removeMedication(editingMed.id);
+              toast.success(`${editingMed.name} removed`);
+              navigate("/planner");
+            }}
+            className="w-full glass rounded-full py-3.5 text-[14px] font-semibold text-rose-600 flex items-center justify-center gap-2 hover:bg-rose-500/10 transition"
+          >
+            <Trash2 size={16} />
+            Delete medication
+          </button>
+        )}
+      </div>
     </div>
   );
 };
@@ -263,7 +390,7 @@ const InputField = ({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full bg-transparent text-[15px] font-semibold text-foreground outline-none placeholder:text-foreground/30 mt-0.5"
+      className="w-full bg-transparent text-[15px] font-semibold text-foreground outline-none placeholder:text-foreground/35 mt-0.5"
     />
   </div>
 );
@@ -304,7 +431,7 @@ const TimeToggle = ({
   enabled,
   onToggle,
 }: {
-  icon: any;
+  icon: typeof Sun;
   tone: string;
   label: string;
   time: string;
@@ -326,7 +453,7 @@ const TimeToggle = ({
         value={time}
         onChange={(e) => onTimeChange(e.target.value)}
         disabled={!enabled}
-        className="bg-transparent text-[11.5px] text-foreground/70 mt-1 outline-none disabled:opacity-50"
+        className="bg-transparent text-[12px] text-foreground/70 mt-1 outline-none disabled:opacity-50"
       />
     </div>
     <Toggle on={enabled} onClick={onToggle} />

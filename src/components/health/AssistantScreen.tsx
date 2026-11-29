@@ -1,54 +1,100 @@
-import { useEffect, useRef, useState } from "react";
-import { Send, Mic, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Mic, MicOff, RotateCcw, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
-import BottomNav from "./BottomNav";
 import { useMedications } from "@/store/MedicationStore";
 import { useUser } from "@/store/UserStore";
-import { supabase } from "@/integrations/supabase/client";
+import { useVitals } from "@/store/VitalsStore";
+import { ChatMessage, generateHealthAssistantReply } from "@/lib/aiAssistant";
+import { VITAL_META, VitalType } from "@/lib/vitals";
 
-type Message = { role: "user" | "assistant"; content: string };
+const CHAT_KEY = "medicore.chat.v1";
 
 const SUGGESTIONS = [
   "When is my next dose?",
   "Explain my medications",
-  "Show my progress",
-  "Any side effects to watch for?",
+  "How are my vitals?",
+  "Do I need any refills?",
 ];
 
 const AssistantScreen = () => {
-  const { takenCountToday, totalDosesToday, getNextDose, medications } = useMedications();
+  const {
+    takenToday,
+    takenCountToday,
+    totalDosesToday,
+    adherenceRate,
+    streakDays,
+    getNextDose,
+    medications,
+  } = useMedications();
   const { user } = useUser();
+  const { getLatest, todayWellness } = useVitals();
 
-  const greeting = (() => {
+  const buildGreeting = () => {
     const next = getNextDose();
-    const medList = medications.length
-      ? medications.map((m) => m.name).join(", ")
-      : "no medications yet";
-    const nameGreeting = user?.name ? `Hi ${user.name}! I'm **Pulse**` : `Hi! I'm **Pulse**`;
-    return `${nameGreeting}, your medication assistant.\n\nYou've taken **${takenCountToday}/${totalDosesToday}** doses today.${
+    const medList = medications.length ? medications.map((m) => m.name).join(", ") : "no medications yet";
+    const nameGreeting = user?.name ? `Hi ${user.name}! I'm **MediCore AI**` : `Hi! I'm **MediCore AI**`;
+    return `${nameGreeting}, your personal health & medication coach.\n\nYou've taken **${takenCountToday}/${totalDosesToday}** doses today (${adherenceRate}%).${
       next ? ` Your next dose is **${next.med.name}** at **${next.time}**.` : ""
-    }\n\nCurrent meds: ${medList}.\n\nAsk me anything about your treatment.`;
-  })();
+    }\n\nActive medications: ${medList}.\n\nAsk me about your schedule, medications, refills, or vitals.`;
+  };
 
-  const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: greeting },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    try {
+      const raw = localStorage.getItem(CHAT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as ChatMessage[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [{ role: "assistant", content: buildGreeting() }];
+  });
+
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [streamingText, setStreamingText] = useState("");
+  const [listening, setListening] = useState(false);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-40)));
+  }, [messages]);
+
+  useEffect(() => {
+    const on = () => setIsOnline(true);
+    const off = () => setIsOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, loading, streamingText]);
 
+  const latestVitals = useMemo(() => {
+    const map: Partial<Record<VitalType, ReturnType<typeof getLatest>>> = {};
+    (Object.keys(VITAL_META) as VitalType[]).forEach((t) => {
+      const val = getLatest(t);
+      if (val) map[t] = val;
+    });
+    return map;
+  }, [getLatest]);
+
   const streamReply = async (full: string) => {
     setStreamingText("");
-    for (let i = 1; i <= full.length; i++) {
+    const step = full.length > 450 ? 6 : 3;
+    for (let i = step; i <= full.length + step; i += step) {
       setStreamingText(full.slice(0, i));
-      // small delay; faster for long replies
-      await new Promise((r) => setTimeout(r, full.length > 400 ? 6 : 14));
+      await new Promise((r) => setTimeout(r, 12));
     }
     setMessages((prev) => [...prev, { role: "assistant", content: full }]);
     setStreamingText("");
@@ -58,38 +104,86 @@ const AssistantScreen = () => {
     const text = (textOverride ?? input).trim();
     if (!text || loading) return;
 
-    const newUserMsg: Message = { role: "user", content: text };
-    const history = messages; // current history (excluding new message)
+    const newUserMsg: ChatMessage = { role: "user", content: text };
+    const history = messages;
 
     setInput("");
     setMessages((prev) => [...prev, newUserMsg]);
     setLoading(true);
 
     try {
-      // 1. Changed "gemini-chat" to "ai-assistant"
-      // 2. Changed "message" to "prompt" so the backend understands it
-      const { data, error } = await supabase.functions.invoke("ai-assistant", {
-        body: { prompt: text },
+      const { reply } = await generateHealthAssistantReply(text, history, {
+        medications,
+        takenToday,
+        adherenceRate,
+        takenCountToday,
+        totalDosesToday,
+        streakDays,
+        userName: user?.name,
+        condition: user?.condition,
+        allergies: user?.allergies,
+        latestVitals,
+        todayWellness,
       });
-
-      if (error) throw error;
-      const reply: string = data?.reply ?? "I didn't catch that. Could you rephrase?";
       setLoading(false);
       await streamReply(reply);
     } catch (err) {
       console.error(err);
       setLoading(false);
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: "Sorry, I couldn't reach the AI service. Please try again." },
-      ]);
-      toast.error("Failed to get a response");
+      toast.error("Couldn't generate a response");
     }
   };
 
+  const handleVoiceInput = () => {
+    const SpeechRec =
+      (window as unknown as Record<string, unknown>).SpeechRecognition ||
+      (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
+
+    if (!SpeechRec || typeof SpeechRec !== "function") {
+      toast("Voice dictation is not supported in this browser");
+      return;
+    }
+
+    if (listening) return;
+
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const recognition = new (SpeechRec as any)();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      setListening(true);
+      recognition.onresult = (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => {
+        const transcript = event.results?.[0]?.[0]?.transcript;
+        if (transcript) {
+          setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+        }
+        setListening(false);
+      };
+      recognition.onerror = () => {
+        setListening(false);
+        toast.error("Could not capture voice input");
+      };
+      recognition.onend = () => setListening(false);
+      recognition.start();
+    } catch {
+      setListening(false);
+      toast.error("Voice input unavailable");
+    }
+  };
+
+  const handleResetChat = () => {
+    const fresh: ChatMessage[] = [{ role: "assistant", content: buildGreeting() }];
+    setMessages(fresh);
+    localStorage.setItem(CHAT_KEY, JSON.stringify(fresh));
+    toast.success("Started a fresh conversation");
+  };
+
   return (
-    <div className="relative flex h-full flex-col pt-2">
-      <div className="flex items-center justify-between px-5 pt-4 pb-3">
+    <div className="relative flex flex-col h-[calc(100dvh-5.5rem)] md:h-[calc(100dvh-3rem)] max-w-4xl mx-auto pt-2">
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 md:px-2 pt-3 pb-3">
         <div className="flex items-center gap-3">
           <div
             className="flex h-11 w-11 items-center justify-center rounded-2xl"
@@ -102,16 +196,32 @@ const AssistantScreen = () => {
             <Sparkles size={20} className="text-white" strokeWidth={2.2} />
           </div>
           <div>
-            <p className="text-[17px] font-bold text-foreground leading-none">Pulse Assistant</p>
-            <p className="text-[12px] text-foreground/55 mt-1">AI · medication coach</p>
+            <p className="text-[17px] font-bold text-foreground leading-none">MediCore AI</p>
+            <p className="text-[12px] text-foreground/55 mt-1">
+              Personalized medication & vitals coach
+            </p>
           </div>
         </div>
-        <span className="glass flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold text-foreground/70">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Online
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="glass flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold text-foreground/75">
+            <span
+              className={`h-2 w-2 rounded-full ${isOnline ? "bg-emerald-500" : "bg-amber-500"}`}
+            />
+            {isOnline ? "Online" : "Offline Coach"}
+          </span>
+          <button
+            onClick={handleResetChat}
+            title="New conversation"
+            aria-label="Reset chat"
+            className="glass flex h-9 w-9 items-center justify-center rounded-full text-foreground/70 hover:bg-white/50 active:scale-95 transition"
+          >
+            <RotateCcw size={15} />
+          </button>
+        </div>
       </div>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto no-scrollbar px-4 pb-2">
+      {/* Messages */}
+      <div ref={scrollRef} className="flex-1 overflow-y-auto no-scrollbar px-4 md:px-2 pb-2">
         <div className="space-y-3 pb-2">
           {messages.map((m, i) => (
             <Bubble key={i} msg={m} />
@@ -126,7 +236,7 @@ const AssistantScreen = () => {
               <button
                 key={s}
                 onClick={() => send(s)}
-                className="glass rounded-full px-3 py-2 text-[12px] font-medium text-foreground/80 hover:bg-white/40 active:scale-95 transition"
+                className="glass rounded-full px-3.5 py-2 text-[12px] font-medium text-foreground/80 hover:bg-white/50 active:scale-95 transition"
               >
                 {s}
               </button>
@@ -135,7 +245,8 @@ const AssistantScreen = () => {
         )}
       </div>
 
-      <div className="px-4 pb-28 pt-2">
+      {/* Input Area */}
+      <div className="px-4 md:px-2 pb-20 md:pb-2 pt-2">
         <div className="glass-strong flex items-center gap-2 px-3 py-2" style={{ borderRadius: 28 }}>
           <input
             value={input}
@@ -147,17 +258,27 @@ const AssistantScreen = () => {
               }
             }}
             disabled={loading}
-            placeholder={loading ? "Pulse is typing…" : "Ask about your meds…"}
+            placeholder={
+              listening
+                ? "Listening…"
+                : loading
+                ? "MediCore AI is thinking…"
+                : "Ask about your meds, schedule, or vitals…"
+            }
             className="flex-1 bg-transparent px-2 text-[14px] text-foreground placeholder:text-foreground/45 outline-none disabled:opacity-60"
             aria-label="Message"
           />
           <button
             type="button"
             aria-label="Voice input"
-            className="glass-soft flex h-9 w-9 items-center justify-center rounded-full text-foreground/70 active:scale-90 transition"
-            onClick={() => toast("Voice input coming soon")}
+            onClick={handleVoiceInput}
+            className={`flex h-9 w-9 items-center justify-center rounded-full active:scale-90 transition ${
+              listening
+                ? "bg-rose-500 text-white animate-pulse"
+                : "glass-soft text-foreground/70 hover:bg-white/40"
+            }`}
           >
-            <Mic size={16} strokeWidth={2.2} />
+            {listening ? <MicOff size={16} strokeWidth={2.2} /> : <Mic size={16} strokeWidth={2.2} />}
           </button>
           <button
             type="button"
@@ -173,21 +294,22 @@ const AssistantScreen = () => {
             <Send size={15} strokeWidth={2.4} />
           </button>
         </div>
+        <p className="text-center text-[10.5px] text-foreground/45 mt-1.5">
+          For informational guidance only — always consult a healthcare professional for medical decisions.
+        </p>
       </div>
-
-      <BottomNav />
     </div>
   );
 };
 
-const Bubble = ({ msg }: { msg: Message }) => {
+const Bubble = ({ msg }: { msg: ChatMessage }) => {
   const isUser = msg.role === "user";
   return (
     <div
-      className={`flex ${isUser ? "justify-end" : "justify-start"} animate-in fade-in slide-in-from-bottom-1 duration-300`}
+      className={`flex ${isUser ? "justify-end" : "justify-start"} animate-in fade-in slide-in-from-bottom-1 duration-200`}
     >
       <div
-        className={`max-w-[82%] px-3.5 py-2.5 text-[14px] leading-snug ${
+        className={`max-w-[85%] md:max-w-[75%] px-4 py-3 text-[14px] leading-snug ${
           isUser ? "text-white" : "glass text-foreground"
         }`}
         style={{
@@ -205,7 +327,7 @@ const Bubble = ({ msg }: { msg: Message }) => {
         {isUser ? (
           <span className="whitespace-pre-wrap">{msg.content}</span>
         ) : (
-          <div className="prose prose-sm max-w-none prose-p:my-1 prose-strong:font-semibold prose-ul:my-1 prose-ol:my-1">
+          <div className="prose prose-sm max-w-none prose-p:my-1 prose-strong:font-semibold prose-ul:my-1 prose-ol:my-1 prose-headings:my-1.5">
             <ReactMarkdown>{msg.content}</ReactMarkdown>
           </div>
         )}

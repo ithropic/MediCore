@@ -1,0 +1,17 @@
+{
+  "name": "MediCore — Personal Health Companion",
+  "short_name": "MediCore",
+  "description": "Cross-platform health assistant for vitals tracking, medication scheduling, and AI guidance.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#C9D6E8",
+  "theme_color": "#4A90E2",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
