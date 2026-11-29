@@ -23,8 +23,9 @@ import IconTile from "./IconTile";
 import { useMedications, timeOfDay } from "@/store/MedicationStore";
 import { useUser } from "@/store/UserStore";
 import { useVitals } from "@/store/VitalsStore";
+import { useIsCompact } from "@/hooks/use-mobile";
 import { Medication, formatDateKey, getScheduledDosesForDate } from "@/lib/medications";
-import { VITAL_META, VitalType, formatVitalValue } from "@/lib/vitals";
+import { VITAL_META, VitalType } from "@/lib/vitals";
 import { getActiveAlerts, getNotificationPermission, requestNotificationPermission } from "@/lib/notifications";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
@@ -44,8 +45,10 @@ const VITAL_CARDS: Array<{ type: VitalType; icon: typeof HeartPulse; tone: "rose
 
 const DashboardScreen = () => {
   const navigate = useNavigate();
+  const isCompact = useIsCompact();
   const {
     medications,
+    takenToday,
     adherenceRate,
     takenCountToday,
     totalDosesToday,
@@ -64,7 +67,6 @@ const DashboardScreen = () => {
   const [logVitalOpen, setLogVitalOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
 
-  // Vital logger form state
   const [formVitalType, setFormVitalType] = useState<VitalType>("heart_rate");
   const [formValue, setFormValue] = useState("");
   const [formSecondary, setFormSecondary] = useState("");
@@ -85,8 +87,8 @@ const DashboardScreen = () => {
 
   const next = getNextDose();
   const alerts = useMemo(
-    () => getActiveAlerts(medications, medications.length ? getScheduledDosesForDate(medications, new Date()).filter((d) => isTaken(d.med.id, d.time)).map((d) => ({ medicationId: d.med.id, time: d.time, takenAt: "" })) : [], settings),
-    [medications, isTaken, settings]
+    () => getActiveAlerts(medications, takenToday, settings),
+    [medications, takenToday, settings]
   );
 
   const chartData = useMemo(() => {
@@ -147,44 +149,411 @@ const DashboardScreen = () => {
   const goals = user?.goals ?? { steps: 8000, sleepHours: 8, waterGlasses: 8 };
   const notifPerm = getNotificationPermission();
 
+  const adherenceSummaryBlock = (
+    <div className="glass-strong p-4" style={{ borderRadius: 22 }}>
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-[11px] font-medium text-foreground/60">Medication adherence today</p>
+          <div className="flex items-baseline gap-2 mt-0.5 flex-wrap">
+            <p className="text-[22px] font-bold text-foreground leading-none">
+              {adherenceRate}
+              <span className="text-[13px] font-semibold text-foreground/50">%</span>
+            </p>
+            <p className="text-[11.5px] text-foreground/55">
+              {takenCountToday}/{totalDosesToday} doses
+            </p>
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">
+              <Flame size={11} /> {streakDays}d streak
+            </span>
+          </div>
+        </div>
+        <IconTile icon={Sparkles} tone="cream" size="sm" />
+      </div>
+      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/40">
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{
+            width: `${adherenceRate}%`,
+            background: "linear-gradient(90deg, #5B9BD5 0%, #4A90E2 60%, #3A7BD5 100%)",
+            boxShadow: "0 0 10px rgba(74,144,226,0.55)",
+          }}
+        />
+      </div>
+      {next && (
+        <p className="mt-2.5 text-[11.5px] text-foreground/65">
+          Next: <span className="font-semibold text-foreground">{next.med.name}</span> at {next.time} (
+          {next.tomorrow ? "tomorrow" : `in ${next.minutesUntil} min`})
+        </p>
+      )}
+    </div>
+  );
+
+  const todaysPlanBlock = (
+    <div>
+      <div className="flex items-center justify-between mb-2.5 px-1">
+        <p className="text-[15.5px] font-bold text-foreground">Today's plan</p>
+        <button
+          onClick={() => navigate("/planner")}
+          className="text-[12px] font-semibold text-[#3A7BD5] active:scale-95 transition"
+        >
+          Open planner
+        </button>
+      </div>
+      <div className="space-y-2.5">
+        {todaysPlan.length === 0 && (
+          <div className="glass p-4 text-center text-[13px] text-foreground/60" style={{ borderRadius: 20 }}>
+            No scheduled doses today. Tap + to add a medication.
+          </div>
+        )}
+        {todaysPlan.map(({ med, time }) => (
+          <ScheduleRow
+            key={`${med.id}-${time}`}
+            hour={time}
+            name={med.name}
+            dose={`${med.dosage} · 1 ${med.form}`}
+            section={timeOfDay(time)}
+            taken={isTaken(med.id, time)}
+            onToggle={() => handleToggleDose(med, time)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+
+  const vitalsGridBlock = (
+    <div>
+      <div className="flex items-center justify-between mb-2.5 px-1">
+        <p className="text-[15.5px] font-bold text-foreground">Live Vitals</p>
+        <button
+          onClick={() => openVitalLogger(selectedVital)}
+          className="text-[12px] font-semibold text-[#3A7BD5] hover:underline"
+        >
+          + Record
+        </button>
+      </div>
+      <div className={`grid gap-2.5 ${isCompact ? "grid-cols-2" : "grid-cols-2 xl:grid-cols-4"}`}>
+        {VITAL_CARDS.map(({ type, icon, tone }) => {
+          const meta = VITAL_META[type];
+          const latest = getLatest(type);
+          const active = selectedVital === type;
+          const evalRes = latest ? meta.evaluate(latest.value, latest.secondaryValue) : null;
+          return (
+            <button
+              key={type}
+              onClick={() => setSelectedVital(type)}
+              className={`text-left p-3 transition active:scale-[0.98] ${
+                active ? "glass-strong ring-2 ring-[#4A90E2]/60" : "glass hover:bg-white/40"
+              }`}
+              style={{ borderRadius: 20 }}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <IconTile icon={icon} tone={tone} size="sm" />
+                {evalRes && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${
+                      evalRes.tone === "mint"
+                        ? "bg-emerald-500/15 text-emerald-700"
+                        : evalRes.tone === "amber"
+                        ? "bg-amber-500/20 text-amber-800"
+                        : "bg-rose-500/20 text-rose-700"
+                    }`}
+                  >
+                    {evalRes.status}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] font-medium text-foreground/60">{meta.shortLabel}</p>
+              <p className="text-[16px] font-bold text-foreground mt-0.5 leading-tight">
+                {latest
+                  ? type === "blood_pressure" && latest.secondaryValue !== undefined
+                    ? `${latest.value}/${latest.secondaryValue}`
+                    : latest.value
+                  : "—"}
+                <span className="text-[10.5px] font-semibold text-foreground/50 ml-1">{meta.unit}</span>
+              </p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const trendChartBlock = (
+    <div className="glass-strong p-4" style={{ borderRadius: 22 }}>
+      <div className="flex items-center justify-between mb-2.5">
+        <div className="min-w-0">
+          <p className="text-[10px] uppercase tracking-wider font-semibold text-foreground/50">
+            14-Day Trend
+          </p>
+          <p className="text-[14px] font-bold text-foreground truncate">
+            {VITAL_META[selectedVital].label}{" "}
+            <span className="text-[11px] font-medium text-foreground/55">
+              ({VITAL_META[selectedVital].normalRangeLabel})
+            </span>
+          </p>
+        </div>
+        <button
+          onClick={() => openVitalLogger(selectedVital)}
+          className="glass rounded-full px-3 py-1 text-[11px] font-semibold text-[#3A7BD5] active:scale-95 transition flex-shrink-0"
+        >
+          + Log
+        </button>
+      </div>
+      <div className={isCompact ? "h-36 w-full" : "h-44 w-full"}>
+        {chartData.length > 0 ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={chartData} margin={{ top: 6, right: 6, left: 6, bottom: 0 }}>
+              <defs>
+                <linearGradient id="vitalAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#4A90E2" stopOpacity={0.45} />
+                  <stop offset="95%" stopColor="#4A90E2" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <XAxis
+                dataKey="date"
+                tick={{ fontSize: 10, fill: "rgba(31,42,55,0.55)" }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: "rgba(255,255,255,0.92)",
+                  borderRadius: 14,
+                  border: "1px solid rgba(255,255,255,0.8)",
+                  fontSize: 12,
+                }}
+                formatter={(val: number, _name, item) => {
+                  const sec = item?.payload?.secondary;
+                  return [
+                    sec !== undefined
+                      ? `${val}/${sec} ${VITAL_META[selectedVital].unit}`
+                      : `${val} ${VITAL_META[selectedVital].unit}`,
+                    VITAL_META[selectedVital].label,
+                  ];
+                }}
+              />
+              <Area
+                type="monotone"
+                dataKey="value"
+                stroke="#3A7BD5"
+                strokeWidth={2.5}
+                fill="url(#vitalAreaGrad)"
+                dot={{ r: 3, fill: "#3A7BD5" }}
+                activeDot={{ r: 5 }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="h-full flex items-center justify-center text-[13px] text-foreground/55">
+            No readings yet for {VITAL_META[selectedVital].label}.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const wellnessBlock = isCompact ? (
+    <div className="glass-strong p-3.5 grid grid-cols-3 gap-2" style={{ borderRadius: 22 }}>
+      <div className="text-center px-1">
+        <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-foreground/65">
+          <Footprints size={13} className="text-[#3A7BD5]" /> Steps
+        </div>
+        <p className="text-[15px] font-bold text-foreground mt-1">
+          {todayWellness.steps.toLocaleString()}
+        </p>
+        <button
+          onClick={() => updateWellness({ steps: todayWellness.steps + 500 })}
+          className="mt-1.5 rounded-full bg-white/65 px-2.5 py-0.5 text-[10px] font-bold text-[#3A7BD5] active:scale-95"
+        >
+          +500
+        </button>
+      </div>
+
+      <div className="text-center px-1 border-x border-white/40">
+        <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-foreground/65">
+          <Moon size={13} className="text-[#7E6DD1]" /> Sleep
+        </div>
+        <p className="text-[15px] font-bold text-foreground mt-1">{todayWellness.sleepHours}h</p>
+        <div className="mt-1.5 flex justify-center gap-1">
+          <button
+            onClick={() =>
+              updateWellness({ sleepHours: Number(Math.max(0, todayWellness.sleepHours - 0.5).toFixed(1)) })
+            }
+            className="rounded-full bg-white/65 px-2 py-0.5 text-[10px] font-bold text-foreground/70"
+          >
+            -
+          </button>
+          <button
+            onClick={() =>
+              updateWellness({ sleepHours: Number((todayWellness.sleepHours + 0.5).toFixed(1)) })
+            }
+            className="rounded-full bg-white/65 px-2 py-0.5 text-[10px] font-bold text-[#7E6DD1]"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <div className="text-center px-1">
+        <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-foreground/65">
+          <Droplets size={13} className="text-[#56C596]" /> Water
+        </div>
+        <p className="text-[15px] font-bold text-foreground mt-1">
+          {todayWellness.waterGlasses}/{goals.waterGlasses}
+        </p>
+        <div className="mt-1.5 flex justify-center gap-1">
+          <button
+            onClick={() => updateWellness({ waterGlasses: Math.max(0, todayWellness.waterGlasses - 1) })}
+            className="rounded-full bg-white/65 px-2 py-0.5 text-[10px] font-bold text-foreground/70"
+          >
+            -
+          </button>
+          <button
+            onClick={() => updateWellness({ waterGlasses: todayWellness.waterGlasses + 1 })}
+            className="rounded-full bg-white/65 px-2 py-0.5 text-[10px] font-bold text-emerald-700"
+          >
+            +
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : (
+    <div className="grid grid-cols-3 gap-3">
+      <div className="glass p-3.5" style={{ borderRadius: 20 }}>
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground/70">
+            <Footprints size={15} className="text-[#3A7BD5]" /> Steps
+          </span>
+          <button
+            onClick={() => updateWellness({ steps: todayWellness.steps + 500 })}
+            className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-[#3A7BD5] active:scale-95"
+          >
+            +500
+          </button>
+        </div>
+        <p className="text-[18px] font-bold text-foreground mt-1.5">
+          {todayWellness.steps.toLocaleString()}
+          <span className="text-[11px] font-medium text-foreground/50"> / {goals.steps.toLocaleString()}</span>
+        </p>
+        <div className="mt-2 h-1.5 rounded-full bg-white/40 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#5B9BD5] to-[#3A7BD5]"
+            style={{ width: `${Math.min(100, Math.round((todayWellness.steps / goals.steps) * 100))}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="glass p-3.5" style={{ borderRadius: 20 }}>
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground/70">
+            <Moon size={15} className="text-[#7E6DD1]" /> Sleep
+          </span>
+          <div className="flex gap-1">
+            <button
+              onClick={() =>
+                updateWellness({ sleepHours: Number(Math.max(0, todayWellness.sleepHours - 0.5).toFixed(1)) })
+              }
+              className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-foreground/70"
+            >
+              -0.5
+            </button>
+            <button
+              onClick={() => updateWellness({ sleepHours: Number((todayWellness.sleepHours + 0.5).toFixed(1)) })}
+              className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-[#7E6DD1]"
+            >
+              +0.5
+            </button>
+          </div>
+        </div>
+        <p className="text-[18px] font-bold text-foreground mt-1.5">
+          {todayWellness.sleepHours}h
+          <span className="text-[11px] font-medium text-foreground/50"> / {goals.sleepHours}h</span>
+        </p>
+        <div className="mt-2 h-1.5 rounded-full bg-white/40 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#B5A4E8] to-[#7E6DD1]"
+            style={{
+              width: `${Math.min(100, Math.round((todayWellness.sleepHours / goals.sleepHours) * 100))}%`,
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="glass p-3.5" style={{ borderRadius: 20 }}>
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground/70">
+            <Droplets size={15} className="text-[#56C596]" /> Water
+          </span>
+          <div className="flex gap-1">
+            <button
+              onClick={() => updateWellness({ waterGlasses: Math.max(0, todayWellness.waterGlasses - 1) })}
+              className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-foreground/70"
+            >
+              -1
+            </button>
+            <button
+              onClick={() => updateWellness({ waterGlasses: todayWellness.waterGlasses + 1 })}
+              className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-emerald-700"
+            >
+              +1
+            </button>
+          </div>
+        </div>
+        <p className="text-[18px] font-bold text-foreground mt-1.5">
+          {todayWellness.waterGlasses}
+          <span className="text-[11px] font-medium text-foreground/50"> / {goals.waterGlasses} glasses</span>
+        </p>
+        <div className="mt-2 h-1.5 rounded-full bg-white/40 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#A8E6CF] to-[#56C596]"
+            style={{
+              width: `${Math.min(100, Math.round((todayWellness.waterGlasses / goals.waterGlasses) * 100))}%`,
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="relative min-h-full pb-28 md:pb-10 pt-2">
+    <div className={`relative min-h-full pt-2 ${isCompact ? "pb-24" : "pb-10"}`}>
       {/* Header */}
-      <div className="flex items-center justify-between px-5 md:px-2 pt-3">
+      <div className={`flex items-center justify-between pt-2 ${isCompact ? "px-4" : "px-2"}`}>
         <button
           onClick={() => navigate("/profile")}
-          className="flex items-center gap-3 active:scale-[0.97] transition"
+          className="flex items-center gap-3 active:scale-[0.97] transition min-w-0"
         >
           <div
-            className="h-12 w-12 rounded-full bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3] p-[2px]"
+            className="h-11 w-11 rounded-full bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3] p-[2px] flex-shrink-0"
             style={{ boxShadow: "0 4px 12px rgba(31,42,55,0.15)" }}
           >
-            <div className="h-full w-full rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white font-semibold">
+            <div className="h-full w-full rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white text-[14px] font-semibold">
               {initials}
             </div>
           </div>
-          <div className="text-left">
-            <p className="text-[12.5px] text-foreground/60">{getGreeting()}</p>
-            <p className="text-[18px] font-bold text-foreground -mt-0.5">{displayName}</p>
+          <div className="text-left min-w-0">
+            <p className="text-[12px] text-foreground/60">{getGreeting()}</p>
+            <p className="text-[17px] font-bold text-foreground -mt-0.5 truncate">{displayName}</p>
           </div>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-shrink-0">
           <button
             onClick={() => openVitalLogger(selectedVital)}
-            className="glass flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-[12.5px] font-semibold text-[#3A7BD5] hover:bg-white/50 active:scale-95 transition"
+            aria-label="Log Vital"
+            className="glass flex items-center gap-1.5 rounded-2xl px-3 py-2.5 text-[12px] font-semibold text-[#3A7BD5] hover:bg-white/50 active:scale-95 transition"
           >
-            <Plus size={16} strokeWidth={2.5} />
-            <span className="hidden sm:inline">Log Vital</span>
+            <Plus size={15} strokeWidth={2.5} />
+            <span>{isCompact ? "Vital" : "Log Vital"}</span>
           </button>
           <button
             onClick={() => setAlertsOpen(true)}
             aria-label="Notifications"
-            className="glass relative flex h-11 w-11 items-center justify-center rounded-2xl active:scale-95 transition"
+            className="glass relative flex h-10 w-10 items-center justify-center rounded-2xl active:scale-95 transition"
           >
-            <Bell size={18} strokeWidth={2.2} className="text-foreground" />
+            <Bell size={17} strokeWidth={2.2} className="text-foreground" />
             {alerts.length > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E85C7C] px-1 text-[10px] font-bold text-white shadow">
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E85C7C] px-1 text-[9.5px] font-bold text-white shadow">
                 {alerts.length}
               </span>
             )}
@@ -192,323 +561,29 @@ const DashboardScreen = () => {
         </div>
       </div>
 
-      {/* Main Responsive Grid */}
-      <div className="px-5 md:px-2 mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left Column: Vitals & Wellness */}
-        <div className="lg:col-span-7 space-y-4">
-          {/* Vitals Grid */}
-          <div>
-            <div className="flex items-center justify-between mb-2.5 px-1">
-              <p className="text-[16px] font-bold text-foreground">Live Vitals</p>
-              <button
-                onClick={() => openVitalLogger(selectedVital)}
-                className="text-[12.5px] font-semibold text-[#3A7BD5] hover:underline"
-              >
-                + Record reading
-              </button>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-3">
-              {VITAL_CARDS.map(({ type, icon, tone }) => {
-                const meta = VITAL_META[type];
-                const latest = getLatest(type);
-                const active = selectedVital === type;
-                const evalRes = latest ? meta.evaluate(latest.value, latest.secondaryValue) : null;
-                return (
-                  <button
-                    key={type}
-                    onClick={() => setSelectedVital(type)}
-                    className={`text-left p-3.5 transition active:scale-[0.98] ${
-                      active ? "glass-strong ring-2 ring-[#4A90E2]/60" : "glass hover:bg-white/40"
-                    }`}
-                    style={{ borderRadius: 22 }}
-                  >
-                    <div className="flex items-center justify-between mb-2.5">
-                      <IconTile icon={icon} tone={tone} size="sm" />
-                      {evalRes && (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            evalRes.tone === "mint"
-                              ? "bg-emerald-500/15 text-emerald-700"
-                              : evalRes.tone === "amber"
-                              ? "bg-amber-500/20 text-amber-800"
-                              : "bg-rose-500/20 text-rose-700"
-                          }`}
-                        >
-                          {evalRes.status}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] font-medium text-foreground/60">{meta.shortLabel}</p>
-                    <p className="text-[17px] font-bold text-foreground mt-0.5 leading-tight">
-                      {latest
-                        ? type === "blood_pressure" && latest.secondaryValue !== undefined
-                          ? `${latest.value}/${latest.secondaryValue}`
-                          : latest.value
-                        : "—"}
-                      <span className="text-[11px] font-semibold text-foreground/50 ml-1">
-                        {meta.unit}
-                      </span>
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Trend Chart */}
-          <div className="glass-strong p-4" style={{ borderRadius: 24 }}>
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <p className="text-[10px] uppercase tracking-wider font-semibold text-foreground/50">
-                  14-Day Trend
-                </p>
-                <p className="text-[15px] font-bold text-foreground">
-                  {VITAL_META[selectedVital].label}{" "}
-                  <span className="text-[12px] font-medium text-foreground/55">
-                    ({VITAL_META[selectedVital].normalRangeLabel})
-                  </span>
-                </p>
-              </div>
-              <button
-                onClick={() => openVitalLogger(selectedVital)}
-                className="glass rounded-full px-3 py-1.5 text-[11.5px] font-semibold text-[#3A7BD5] active:scale-95 transition"
-              >
-                + Add
-              </button>
-            </div>
-            <div className="h-44 w-full">
-              {chartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData} margin={{ top: 6, right: 6, left: 6, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="vitalAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#4A90E2" stopOpacity={0.45} />
-                        <stop offset="95%" stopColor="#4A90E2" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis
-                      dataKey="date"
-                      tick={{ fontSize: 10, fill: "rgba(31,42,55,0.55)" }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        background: "rgba(255,255,255,0.88)",
-                        borderRadius: 14,
-                        border: "1px solid rgba(255,255,255,0.8)",
-                        fontSize: 12,
-                      }}
-                      formatter={(val: number, _name, item) => {
-                        const sec = item?.payload?.secondary;
-                        return [
-                          sec !== undefined
-                            ? `${val}/${sec} ${VITAL_META[selectedVital].unit}`
-                            : `${val} ${VITAL_META[selectedVital].unit}`,
-                          VITAL_META[selectedVital].label,
-                        ];
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="value"
-                      stroke="#3A7BD5"
-                      strokeWidth={2.5}
-                      fill="url(#vitalAreaGrad)"
-                      dot={{ r: 3, fill: "#3A7BD5" }}
-                      activeDot={{ r: 5 }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-full flex items-center justify-center text-[13px] text-foreground/55">
-                  No readings yet for {VITAL_META[selectedVital].label}.
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Daily Wellness: Steps, Sleep, Hydration */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="glass p-3.5" style={{ borderRadius: 20 }}>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground/70">
-                  <Footprints size={15} className="text-[#3A7BD5]" /> Steps
-                </span>
-                <button
-                  onClick={() => updateWellness({ steps: todayWellness.steps + 500 })}
-                  className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-[#3A7BD5] active:scale-95"
-                >
-                  +500
-                </button>
-              </div>
-              <p className="text-[18px] font-bold text-foreground mt-1.5">
-                {todayWellness.steps.toLocaleString()}
-                <span className="text-[11px] font-medium text-foreground/50">
-                  {" "}
-                  / {goals.steps.toLocaleString()}
-                </span>
-              </p>
-              <div className="mt-2 h-1.5 rounded-full bg-white/40 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#5B9BD5] to-[#3A7BD5]"
-                  style={{ width: `${Math.min(100, Math.round((todayWellness.steps / goals.steps) * 100))}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="glass p-3.5" style={{ borderRadius: 20 }}>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground/70">
-                  <Moon size={15} className="text-[#7E6DD1]" /> Sleep
-                </span>
-                <div className="flex gap-1">
-                  <button
-                    onClick={() =>
-                      updateWellness({ sleepHours: Number(Math.max(0, todayWellness.sleepHours - 0.5).toFixed(1)) })
-                    }
-                    className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-foreground/70"
-                  >
-                    -0.5
-                  </button>
-                  <button
-                    onClick={() =>
-                      updateWellness({ sleepHours: Number((todayWellness.sleepHours + 0.5).toFixed(1)) })
-                    }
-                    className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-[#7E6DD1]"
-                  >
-                    +0.5
-                  </button>
-                </div>
-              </div>
-              <p className="text-[18px] font-bold text-foreground mt-1.5">
-                {todayWellness.sleepHours}h
-                <span className="text-[11px] font-medium text-foreground/50"> / {goals.sleepHours}h</span>
-              </p>
-              <div className="mt-2 h-1.5 rounded-full bg-white/40 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#B5A4E8] to-[#7E6DD1]"
-                  style={{
-                    width: `${Math.min(100, Math.round((todayWellness.sleepHours / goals.sleepHours) * 100))}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="glass p-3.5" style={{ borderRadius: 20 }}>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground/70">
-                  <Droplets size={15} className="text-[#56C596]" /> Water
-                </span>
-                <div className="flex gap-1">
-                  <button
-                    onClick={() => updateWellness({ waterGlasses: Math.max(0, todayWellness.waterGlasses - 1) })}
-                    className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-foreground/70"
-                  >
-                    -1
-                  </button>
-                  <button
-                    onClick={() => updateWellness({ waterGlasses: todayWellness.waterGlasses + 1 })}
-                    className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-emerald-700"
-                  >
-                    +1
-                  </button>
-                </div>
-              </div>
-              <p className="text-[18px] font-bold text-foreground mt-1.5">
-                {todayWellness.waterGlasses}
-                <span className="text-[11px] font-medium text-foreground/50">
-                  {" "}
-                  / {goals.waterGlasses} glasses
-                </span>
-              </p>
-              <div className="mt-2 h-1.5 rounded-full bg-white/40 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#A8E6CF] to-[#56C596]"
-                  style={{
-                    width: `${Math.min(100, Math.round((todayWellness.waterGlasses / goals.waterGlasses) * 100))}%`,
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Adherence Calendar, Summary, Today's Plan */}
-        <div className="lg:col-span-5 space-y-4">
-          {/* Adherence Calendar */}
+      {isCompact ? (
+        <div className="px-4 mt-4 space-y-4">
+          {adherenceSummaryBlock}
+          {todaysPlanBlock}
+          {vitalsGridBlock}
+          {trendChartBlock}
+          {wellnessBlock}
           <AdherenceCalendar getAdherenceForDate={getAdherenceForDate} />
-
-          {/* Adherence Progress Card */}
-          <div className="glass-strong p-4" style={{ borderRadius: 22 }}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-medium text-foreground/60">Medication adherence today</p>
-                <div className="flex items-baseline gap-2 mt-0.5">
-                  <p className="text-[22px] font-bold text-foreground leading-none">
-                    {adherenceRate}
-                    <span className="text-[13px] font-semibold text-foreground/50">%</span>
-                  </p>
-                  <p className="text-[11.5px] text-foreground/55">
-                    {takenCountToday}/{totalDosesToday} doses
-                  </p>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">
-                    <Flame size={11} /> {streakDays}d streak
-                  </span>
-                </div>
-              </div>
-              <IconTile icon={Sparkles} tone="cream" size="sm" />
-            </div>
-            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/40">
-              <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${adherenceRate}%`,
-                  background: "linear-gradient(90deg, #5B9BD5 0%, #4A90E2 60%, #3A7BD5 100%)",
-                  boxShadow: "0 0 10px rgba(74,144,226,0.55)",
-                }}
-              />
-            </div>
-            {next && (
-              <p className="mt-2.5 text-[11.5px] text-foreground/65">
-                Next dose: <span className="font-semibold text-foreground">{next.med.name}</span> at{" "}
-                {next.time} ({next.tomorrow ? "tomorrow" : `in ${next.minutesUntil} min`})
-              </p>
-            )}
+        </div>
+      ) : (
+        <div className="px-2 mt-5 grid grid-cols-12 gap-5">
+          <div className="col-span-7 space-y-4">
+            {vitalsGridBlock}
+            {trendChartBlock}
+            {wellnessBlock}
           </div>
-
-          {/* Today's Plan */}
-          <div>
-            <div className="flex items-center justify-between mb-2.5 px-1">
-              <p className="text-[16px] font-bold text-foreground">Today's plan</p>
-              <button
-                onClick={() => navigate("/planner")}
-                className="text-[12.5px] font-semibold text-[#3A7BD5] active:scale-95 transition"
-              >
-                Open planner
-              </button>
-            </div>
-            <div className="space-y-2.5">
-              {todaysPlan.length === 0 && (
-                <div className="glass p-4 text-center text-[13px] text-foreground/60" style={{ borderRadius: 20 }}>
-                  No scheduled doses today. Tap + to add a medication.
-                </div>
-              )}
-              {todaysPlan.map(({ med, time }) => (
-                <ScheduleRow
-                  key={`${med.id}-${time}`}
-                  hour={time}
-                  name={med.name}
-                  dose={`${med.dosage} · 1 ${med.form}`}
-                  section={timeOfDay(time)}
-                  taken={isTaken(med.id, time)}
-                  onToggle={() => handleToggleDose(med, time)}
-                />
-              ))}
-            </div>
+          <div className="col-span-5 space-y-4">
+            <AdherenceCalendar getAdherenceForDate={getAdherenceForDate} />
+            {adherenceSummaryBlock}
+            {todaysPlanBlock}
           </div>
         </div>
-      </div>
+      )}
 
       {/* Log Vital Dialog */}
       <Dialog open={logVitalOpen} onOpenChange={setLogVitalOpen}>
@@ -695,22 +770,22 @@ const AdherenceCalendar = ({
 }: {
   getAdherenceForDate: (date: Date) => { taken: number; total: number; rate: number | null };
 }) => {
-  const [windowOffset, setWindowOffset] = useState(0); // 0 = ends today
+  const [windowOffset, setWindowOffset] = useState(0);
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
   const weekdayShort = ["S", "M", "T", "W", "T", "F", "S"];
 
   const days = useMemo(() => {
     const end = new Date();
-    end.setDate(end.getDate() - windowOffset * 15);
-    return Array.from({ length: 15 }, (_, i) => {
+    end.setDate(end.getDate() - windowOffset * 14);
+    return Array.from({ length: 14 }, (_, i) => {
       const d = new Date(end);
-      d.setDate(end.getDate() - (14 - i));
+      d.setDate(end.getDate() - (13 - i));
       return d;
     });
   }, [windowOffset]);
 
   const todayKey = formatDateKey(new Date());
-  const rangeLabel = `${days[0].toLocaleString("en-US", { month: "short", day: "numeric" })} – ${days[14].toLocaleString("en-US", { month: "short", day: "numeric" })}`;
+  const rangeLabel = `${days[0].toLocaleString("en-US", { month: "short", day: "numeric" })} – ${days[13].toLocaleString("en-US", { month: "short", day: "numeric" })}`;
 
   const selectedStats = useMemo(() => {
     if (!selectedDayKey) return null;
@@ -724,13 +799,13 @@ const AdherenceCalendar = ({
       <div className="flex items-center justify-between mb-3">
         <div>
           <p className="text-[10px] uppercase tracking-wider font-semibold text-foreground/50">
-            15-Day Adherence
+            14-Day Adherence
           </p>
           <p className="text-[13.5px] font-bold text-foreground -mt-0.5">{rangeLabel}</p>
         </div>
         <div className="flex gap-1.5">
           <button
-            aria-label="Previous 15 days"
+            aria-label="Previous 14 days"
             onClick={() => {
               setWindowOffset((w) => w + 1);
               setSelectedDayKey(null);
@@ -740,7 +815,7 @@ const AdherenceCalendar = ({
             <ChevronLeft size={14} className="text-foreground/75" />
           </button>
           <button
-            aria-label="Next 15 days"
+            aria-label="Next 14 days"
             disabled={windowOffset === 0}
             onClick={() => {
               setWindowOffset((w) => Math.max(0, w - 1));
@@ -753,7 +828,7 @@ const AdherenceCalendar = ({
         </div>
       </div>
 
-      <div className="grid gap-1.5" style={{ gridTemplateColumns: "repeat(8, minmax(0, 1fr))" }}>
+      <div className="grid grid-cols-7 gap-1.5">
         {days.map((d) => {
           const key = formatDateKey(d);
           const stats = getAdherenceForDate(d);
@@ -827,27 +902,27 @@ const ScheduleRow = ({
   taken: boolean;
   onToggle: () => void;
 }) => (
-  <div className="glass flex items-center gap-3 p-3.5" style={{ borderRadius: 22 }}>
+  <div className="glass flex items-center gap-3 p-3.5" style={{ borderRadius: 20 }}>
     <div
-      className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3] flex-shrink-0"
+      className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3] flex-shrink-0"
       style={{ boxShadow: "inset 0 1px 1px rgba(255,255,255,0.6)" }}
     >
       {section === "morning" ? (
-        <Sun size={19} className="text-[#A0826D]" strokeWidth={2.2} />
+        <Sun size={18} className="text-[#A0826D]" strokeWidth={2.2} />
       ) : (
-        <Pill size={19} className="text-[#A0826D]" strokeWidth={2.2} />
+        <Pill size={18} className="text-[#A0826D]" strokeWidth={2.2} />
       )}
     </div>
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-2">
-        <p className={`text-[14.5px] font-semibold truncate ${taken ? "line-through text-foreground/55" : "text-foreground"}`}>
+        <p className={`text-[14px] font-semibold truncate ${taken ? "line-through text-foreground/55" : "text-foreground"}`}>
           {name}
         </p>
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-foreground/45">
+        <span className="text-[9.5px] font-semibold uppercase tracking-wider text-foreground/45">
           {section}
         </span>
       </div>
-      <p className="text-[12px] text-foreground/60 truncate">
+      <p className="text-[11.5px] text-foreground/60 truncate">
         {dose} · {hour}
       </p>
     </div>

@@ -164,4 +164,23 @@ describe("MediCore App smoke test", () => {
     expect(screen.getByText("Live Vitals")).toBeInTheDocument();
     expect(screen.getByText("Today's plan")).toBeInTheDocument();
   });
+
+  it("renders compact single-column layout in mobile frame mode", () => {
+    localStorage.setItem(
+      "pulse.user.v1",
+      JSON.stringify({
+        name: "Rayen",
+        email: "rayen@example.com",
+        condition: "General Wellness",
+        createdAt: new Date().toISOString(),
+      })
+    );
+    localStorage.setItem(
+      "medicore.settings.v1",
+      JSON.stringify({ desktopFrameMode: true })
+    );
+    render(<App />);
+    expect(screen.getByText(/Mobile Frame View/i)).toBeInTheDocument();
+    expect(screen.getByText("14-Day Adherence")).toBeInTheDocument();
+  });
 });

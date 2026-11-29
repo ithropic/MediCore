@@ -18,7 +18,6 @@ const BottomNav = ({ contained = false }: { contained?: boolean }) => {
   const { settings } = useUser();
   const isNative = Capacitor.isNativePlatform();
 
-  // Hide bottom bar on desktop web unless in mobile frame preview mode
   if (!contained && !isMobile && !isNative && !settings.desktopFrameMode) {
     return null;
   }
@@ -26,13 +25,13 @@ const BottomNav = ({ contained = false }: { contained?: boolean }) => {
   return (
     <div
       className={cn(
-        "left-1/2 z-30 -translate-x-1/2",
-        contained ? "absolute bottom-5" : "fixed bottom-[max(1rem,env(safe-area-inset-bottom))]"
+        "left-1/2 z-40 -translate-x-1/2 w-max max-w-[calc(100%-1.5rem)]",
+        contained ? "absolute bottom-4" : "fixed bottom-[max(0.85rem,env(safe-area-inset-bottom))]"
       )}
     >
       <nav
         aria-label="Primary navigation"
-        className="glass-strong flex items-center gap-1 px-2 py-2"
+        className="glass-strong flex items-center gap-0.5 px-1.5 py-1.5"
         style={{ borderRadius: 40 }}
       >
         {items.map(({ to, icon: Icon, label, end }) => (
@@ -42,7 +41,7 @@ const BottomNav = ({ contained = false }: { contained?: boolean }) => {
             end={end}
             className={({ isActive }) =>
               cn(
-                "relative flex items-center gap-2 rounded-full px-3.5 py-2.5 transition-all",
+                "relative flex items-center gap-1.5 rounded-full px-3 py-2 transition-all",
                 isActive ? "text-white" : "text-foreground/60 hover:text-foreground"
               )
             }
@@ -58,9 +57,9 @@ const BottomNav = ({ contained = false }: { contained?: boolean }) => {
                     }}
                   />
                 )}
-                <Icon size={20} strokeWidth={2.2} className="relative z-10" />
+                <Icon size={18} strokeWidth={2.2} className="relative z-10 flex-shrink-0" />
                 {isActive && (
-                  <span className="relative z-10 text-[12.5px] font-semibold whitespace-nowrap">
+                  <span className="relative z-10 text-[12px] font-semibold whitespace-nowrap">
                     {label}
                   </span>
                 )}

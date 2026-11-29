@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import { useMedications } from "@/store/MedicationStore";
 import { useUser } from "@/store/UserStore";
 import { useVitals } from "@/store/VitalsStore";
+import { useIsCompact, useIsMobile } from "@/hooks/use-mobile";
 import { ChatMessage, generateHealthAssistantReply } from "@/lib/aiAssistant";
 import { VITAL_META, VitalType } from "@/lib/vitals";
 
@@ -18,6 +19,11 @@ const SUGGESTIONS = [
 ];
 
 const AssistantScreen = () => {
+  const isCompact = useIsCompact();
+  const isMobile = useIsMobile();
+  const { settings } = useUser();
+  const inPhoneFrame = !isMobile && settings.desktopFrameMode;
+
   const {
     takenToday,
     takenCountToday,
@@ -180,63 +186,67 @@ const AssistantScreen = () => {
     toast.success("Started a fresh conversation");
   };
 
+  const containerHeightClass = inPhoneFrame
+    ? "h-full"
+    : isCompact
+    ? "h-[100dvh]"
+    : "h-[calc(100dvh-3rem)] max-w-4xl mx-auto";
+
   return (
-    <div className="relative flex flex-col h-[calc(100dvh-5.5rem)] md:h-[calc(100dvh-3rem)] max-w-4xl mx-auto pt-2">
+    <div className={`relative flex flex-col pt-2 ${containerHeightClass}`}>
       {/* Header */}
-      <div className="flex items-center justify-between px-5 md:px-2 pt-3 pb-3">
-        <div className="flex items-center gap-3">
+      <div className={`flex items-center justify-between pt-2 pb-2.5 ${isCompact ? "px-4" : "px-2"}`}>
+        <div className="flex items-center gap-2.5 min-w-0">
           <div
-            className="flex h-11 w-11 items-center justify-center rounded-2xl"
+            className="flex h-10 w-10 items-center justify-center rounded-2xl flex-shrink-0"
             style={{
               background: "linear-gradient(135deg, #5B9BD5, #3A7BD5)",
               boxShadow:
                 "0 6px 16px -4px rgba(74,144,226,0.55), inset 0 1px 1px rgba(255,255,255,0.4)",
             }}
           >
-            <Sparkles size={20} className="text-white" strokeWidth={2.2} />
+            <Sparkles size={18} className="text-white" strokeWidth={2.2} />
           </div>
-          <div>
-            <p className="text-[17px] font-bold text-foreground leading-none">MediCore AI</p>
-            <p className="text-[12px] text-foreground/55 mt-1">
-              Personalized medication & vitals coach
+          <div className="min-w-0">
+            <p className="text-[16px] font-bold text-foreground leading-none truncate">MediCore AI</p>
+            <p className="text-[11px] text-foreground/55 mt-1 truncate">
+              Medication & vitals coach
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="glass flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold text-foreground/75">
-            <span
-              className={`h-2 w-2 rounded-full ${isOnline ? "bg-emerald-500" : "bg-amber-500"}`}
-            />
-            {isOnline ? "Online" : "Offline Coach"}
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <span className="glass flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-semibold text-foreground/75">
+            <span className={`h-1.5 w-1.5 rounded-full ${isOnline ? "bg-emerald-500" : "bg-amber-500"}`} />
+            {isOnline ? "Online" : "Offline"}
           </span>
           <button
             onClick={handleResetChat}
             title="New conversation"
             aria-label="Reset chat"
-            className="glass flex h-9 w-9 items-center justify-center rounded-full text-foreground/70 hover:bg-white/50 active:scale-95 transition"
+            className="glass flex h-8 w-8 items-center justify-center rounded-full text-foreground/70 hover:bg-white/50 active:scale-95 transition"
           >
-            <RotateCcw size={15} />
+            <RotateCcw size={14} />
           </button>
         </div>
       </div>
 
       {/* Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto no-scrollbar px-4 md:px-2 pb-2">
+      <div ref={scrollRef} className={`flex-1 min-h-0 overflow-y-auto no-scrollbar pb-2 ${isCompact ? "px-4" : "px-2"}`}>
         <div className="space-y-3 pb-2">
           {messages.map((m, i) => (
-            <Bubble key={i} msg={m} />
+            <Bubble key={i} msg={m} isCompact={isCompact} />
           ))}
-          {streamingText && <Bubble msg={{ role: "assistant", content: streamingText }} />}
+          {streamingText && <Bubble msg={{ role: "assistant", content: streamingText }} isCompact={isCompact} />}
           {loading && <TypingBubble />}
         </div>
 
         {messages.length <= 1 && !loading && !streamingText && (
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {SUGGESTIONS.map((s) => (
               <button
                 key={s}
                 onClick={() => send(s)}
-                className="glass rounded-full px-3.5 py-2 text-[12px] font-medium text-foreground/80 hover:bg-white/50 active:scale-95 transition"
+                className="glass rounded-full px-3 py-1.5 text-[11.5px] font-medium text-foreground/80 hover:bg-white/50 active:scale-95 transition"
               >
                 {s}
               </button>
@@ -246,8 +256,8 @@ const AssistantScreen = () => {
       </div>
 
       {/* Input Area */}
-      <div className="px-4 md:px-2 pb-20 md:pb-2 pt-2">
-        <div className="glass-strong flex items-center gap-2 px-3 py-2" style={{ borderRadius: 28 }}>
+      <div className={`pt-2 ${isCompact ? "px-4 pb-20" : "px-2 pb-2"}`}>
+        <div className="glass-strong flex items-center gap-1.5 px-3 py-1.5" style={{ borderRadius: 28 }}>
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -262,58 +272,60 @@ const AssistantScreen = () => {
               listening
                 ? "Listening…"
                 : loading
-                ? "MediCore AI is thinking…"
-                : "Ask about your meds, schedule, or vitals…"
+                ? "Thinking…"
+                : "Ask about meds or vitals…"
             }
-            className="flex-1 bg-transparent px-2 text-[14px] text-foreground placeholder:text-foreground/45 outline-none disabled:opacity-60"
+            className="flex-1 min-w-0 bg-transparent px-1.5 text-[13.5px] text-foreground placeholder:text-foreground/45 outline-none disabled:opacity-60"
             aria-label="Message"
           />
           <button
             type="button"
             aria-label="Voice input"
             onClick={handleVoiceInput}
-            className={`flex h-9 w-9 items-center justify-center rounded-full active:scale-90 transition ${
+            className={`flex h-8 w-8 items-center justify-center rounded-full active:scale-90 transition flex-shrink-0 ${
               listening
                 ? "bg-rose-500 text-white animate-pulse"
                 : "glass-soft text-foreground/70 hover:bg-white/40"
             }`}
           >
-            {listening ? <MicOff size={16} strokeWidth={2.2} /> : <Mic size={16} strokeWidth={2.2} />}
+            {listening ? <MicOff size={15} strokeWidth={2.2} /> : <Mic size={15} strokeWidth={2.2} />}
           </button>
           <button
             type="button"
             aria-label="Send"
             disabled={!input.trim() || loading}
             onClick={() => send()}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-white disabled:opacity-50 active:scale-90 transition"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-white disabled:opacity-50 active:scale-90 transition flex-shrink-0"
             style={{
               background: "linear-gradient(135deg, #5B9BD5, #3A7BD5)",
               boxShadow: "0 6px 14px -4px rgba(74,144,226,0.55)",
             }}
           >
-            <Send size={15} strokeWidth={2.4} />
+            <Send size={14} strokeWidth={2.4} />
           </button>
         </div>
-        <p className="text-center text-[10.5px] text-foreground/45 mt-1.5">
-          For informational guidance only — always consult a healthcare professional for medical decisions.
-        </p>
+        {!isCompact && (
+          <p className="text-center text-[10.5px] text-foreground/45 mt-1.5">
+            For informational guidance only — always consult a healthcare professional for medical decisions.
+          </p>
+        )}
       </div>
     </div>
   );
 };
 
-const Bubble = ({ msg }: { msg: ChatMessage }) => {
+const Bubble = ({ msg, isCompact }: { msg: ChatMessage; isCompact: boolean }) => {
   const isUser = msg.role === "user";
   return (
     <div
       className={`flex ${isUser ? "justify-end" : "justify-start"} animate-in fade-in slide-in-from-bottom-1 duration-200`}
     >
       <div
-        className={`max-w-[85%] md:max-w-[75%] px-4 py-3 text-[14px] leading-snug ${
+        className={`${isCompact ? "max-w-[86%]" : "max-w-[75%]"} px-3.5 py-2.5 text-[13.5px] leading-snug ${
           isUser ? "text-white" : "glass text-foreground"
         }`}
         style={{
-          borderRadius: 22,
+          borderRadius: 20,
           ...(isUser
             ? {
                 background: "linear-gradient(135deg, #5B9BD5 0%, #4A90E2 60%, #3A7BD5 100%)",
@@ -340,7 +352,7 @@ const TypingBubble = () => (
   <div className="flex justify-start">
     <div
       className="glass flex items-center gap-1.5 px-4 py-3"
-      style={{ borderRadius: 22, borderBottomLeftRadius: 8 }}
+      style={{ borderRadius: 20, borderBottomLeftRadius: 8 }}
     >
       <Dot delay="0ms" />
       <Dot delay="150ms" />

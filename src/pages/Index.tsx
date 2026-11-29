@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate, useOutlet } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Capacitor } from "@capacitor/core";
@@ -21,7 +21,6 @@ import { useMedications } from "@/store/MedicationStore";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getActiveAlerts, sendLocalNotification } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
 
 const NAV_ITEMS = [
   { to: "/", icon: Activity, label: "Vitals & Home", end: true },
@@ -55,7 +54,6 @@ const Index = () => {
     };
   }, []);
 
-  // Periodic local dose notification checker
   useEffect(() => {
     if (!isOnboarded || !settings.notificationsEnabled) return;
     const notifiedKey = "medicore.notified.v1";
@@ -86,7 +84,6 @@ const Index = () => {
     return () => window.clearInterval(timer);
   }, [isOnboarded, medications, takenToday, settings]);
 
-  // Mobile or Native Capacitor always uses full-viewport native layout
   const useMobileLayout = isNative || isMobileViewport;
 
   if (!isOnboarded) {
@@ -101,11 +98,17 @@ const Index = () => {
       <main className="min-h-[100dvh] w-full flex items-center justify-center p-6 md:p-10 relative overflow-hidden">
         <div
           className="pointer-events-none fixed -top-32 -left-20 h-96 w-96 rounded-full opacity-55"
-          style={{ background: "radial-gradient(circle, rgba(255,255,255,0.85) 0%, transparent 70%)", filter: "blur(30px)" }}
+          style={{
+            background: "radial-gradient(circle, rgba(255,255,255,0.85) 0%, transparent 70%)",
+            filter: "blur(30px)",
+          }}
         />
         <div
           className="pointer-events-none fixed -bottom-24 right-10 h-96 w-96 rounded-full opacity-50"
-          style={{ background: "radial-gradient(circle, rgba(91,155,213,0.5) 0%, transparent 70%)", filter: "blur(40px)" }}
+          style={{
+            background: "radial-gradient(circle, rgba(91,155,213,0.5) 0%, transparent 70%)",
+            filter: "blur(40px)",
+          }}
         />
         <motion.div
           key="landing-web"
@@ -120,45 +123,48 @@ const Index = () => {
     );
   }
 
-  // Optional Desktop Phone Preview Mode
+  // Desktop Mobile Frame Preview Mode
   if (!useMobileLayout && settings.desktopFrameMode) {
     return (
-      <main className="min-h-[100dvh] w-full px-6 py-8 flex flex-col items-center justify-center">
-        <div className="mb-5 flex items-center gap-3">
+      <main className="min-h-[100dvh] w-full px-6 py-4 flex flex-col items-center justify-center">
+        <div className="mb-3 flex items-center gap-3">
           <span className="glass-strong rounded-full px-4 py-1.5 text-[12px] font-semibold text-foreground/75">
-            MediCore · Mobile Preview
+            MediCore · Mobile Frame View
           </span>
           <button
             onClick={() => updateSettings({ desktopFrameMode: false })}
-            className="glass flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12px] font-semibold text-[#3A7BD5] hover:bg-white/50 transition"
+            className="glass flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12px] font-semibold text-[#3A7BD5] hover:bg-white/55 transition"
           >
             <Monitor size={14} />
             Switch to Web App View
           </button>
         </div>
 
-        <PhoneFrame>
-          <div className="relative h-full w-full">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={location.pathname}
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-                className="h-full w-full page-transition-wrapper"
-              >
-                {element}
-              </motion.div>
-            </AnimatePresence>
-            <BottomNav contained />
-          </div>
+        <PhoneFrame overlay={<BottomNav contained />}>
+          {!isOnline && (
+            <div className="mx-4 mt-2 glass-cream rounded-2xl px-3 py-1.5 flex items-center justify-center gap-2 text-[11px] font-semibold text-foreground/80">
+              <WifiOff size={13} />
+              Offline mode — data saved locally
+            </div>
+          )}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, x: 8 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -8 }}
+              transition={{ duration: 0.15, ease: "easeOut" }}
+              className="h-full w-full page-transition-wrapper"
+            >
+              {element}
+            </motion.div>
+          </AnimatePresence>
         </PhoneFrame>
       </main>
     );
   }
 
-  // Native Mobile / Mobile Web layout
+  // Native Mobile / Mobile Browser Layout
   if (useMobileLayout) {
     return (
       <main className="relative min-h-[100dvh] w-full flex flex-col overflow-x-hidden">
@@ -168,7 +174,7 @@ const Index = () => {
             Offline mode — data saved locally
           </div>
         )}
-        <div className="flex-1 w-full max-w-xl mx-auto">
+        <div className="flex-1 w-full max-w-md mx-auto">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -187,7 +193,7 @@ const Index = () => {
     );
   }
 
-  // Full Responsive Desktop/Tablet Web App Shell
+  // Responsive Desktop/Tablet Web App Shell
   const initials = (user?.name || "U")
     .split(" ")
     .map((w) => w[0])
@@ -197,20 +203,23 @@ const Index = () => {
 
   return (
     <div className="min-h-[100dvh] w-full relative overflow-x-hidden">
-      {/* Ambient background orbs */}
       <div
         className="pointer-events-none fixed -top-32 -left-24 h-96 w-96 rounded-full opacity-55"
-        style={{ background: "radial-gradient(circle, rgba(255,255,255,0.85) 0%, transparent 70%)", filter: "blur(30px)" }}
+        style={{
+          background: "radial-gradient(circle, rgba(255,255,255,0.85) 0%, transparent 70%)",
+          filter: "blur(30px)",
+        }}
       />
       <div
         className="pointer-events-none fixed top-1/3 -right-24 h-96 w-96 rounded-full opacity-45"
-        style={{ background: "radial-gradient(circle, rgba(91,155,213,0.45) 0%, transparent 70%)", filter: "blur(40px)" }}
+        style={{
+          background: "radial-gradient(circle, rgba(91,155,213,0.45) 0%, transparent 70%)",
+          filter: "blur(40px)",
+        }}
       />
 
       <div className="mx-auto max-w-7xl px-6 py-6 flex gap-6 min-h-[100dvh]">
-        {/* Persistent Glass Sidebar */}
         <aside className="w-64 flex-shrink-0 flex flex-col gap-4 sticky top-6 h-[calc(100dvh-3rem)]">
-          {/* Brand */}
           <div className="glass-strong p-4 flex items-center gap-3" style={{ borderRadius: 24 }}>
             <div
               className="flex h-11 w-11 items-center justify-center rounded-2xl text-white"
@@ -227,7 +236,6 @@ const Index = () => {
             </div>
           </div>
 
-          {/* Navigation */}
           <nav className="glass-strong p-2.5 flex-1 flex flex-col gap-1.5" style={{ borderRadius: 24 }}>
             {NAV_ITEMS.map(({ to, icon: Icon, label, end }) => (
               <NavLink
@@ -261,7 +269,6 @@ const Index = () => {
               </NavLink>
             ))}
 
-            {/* Daily Adherence Summary Widget */}
             <div className="mt-auto glass-soft p-3.5 rounded-2xl space-y-2">
               <div className="flex items-center justify-between text-[11px] font-semibold text-foreground/65">
                 <span>Today's Adherence</span>
@@ -297,7 +304,6 @@ const Index = () => {
             </button>
           </nav>
 
-          {/* User Quick Card */}
           <button
             onClick={() => navigate("/profile")}
             className="glass-strong p-3.5 flex items-center gap-3 text-left hover:bg-white/60 transition"
@@ -315,7 +321,6 @@ const Index = () => {
           </button>
         </aside>
 
-        {/* Main Workspace */}
         <main className="flex-1 min-w-0">
           <AnimatePresence mode="wait">
             <motion.div

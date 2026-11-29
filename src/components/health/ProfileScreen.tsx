@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { useMedications } from "@/store/MedicationStore";
 import { DEFAULT_GOALS, useUser } from "@/store/UserStore";
 import { useVitals } from "@/store/VitalsStore";
+import { useIsCompact } from "@/hooks/use-mobile";
 import { formatDateKey } from "@/lib/medications";
 import {
   getNotificationPermission,
@@ -30,6 +31,7 @@ type ActiveModal = "profile" | "notifications" | "privacy" | "settings" | null;
 
 const ProfileScreen = () => {
   const navigate = useNavigate();
+  const isCompact = useIsCompact();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const {
     medications,
@@ -44,7 +46,6 @@ const ProfileScreen = () => {
 
   const [modal, setModal] = useState<ActiveModal>(null);
 
-  // Health profile edit form state
   const [name, setName] = useState(user?.name ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [condition, setCondition] = useState(user?.condition ?? "");
@@ -184,49 +185,52 @@ const ProfileScreen = () => {
     .slice(0, 2);
 
   const notifPerm = getNotificationPermission();
+  const padX = isCompact ? "px-4" : "px-2";
 
   return (
-    <div className="relative min-h-full pb-28 md:pb-10 pt-2 max-w-3xl mx-auto">
-      <div className="flex items-center justify-between px-5 md:px-2 pt-3">
+    <div className={`relative min-h-full pt-2 max-w-3xl mx-auto ${isCompact ? "pb-24" : "pb-10"}`}>
+      <div className={`flex items-center justify-between pt-2 ${padX}`}>
         <button
           onClick={() => navigate(-1)}
           aria-label="Back"
-          className="glass flex h-11 w-11 items-center justify-center rounded-2xl active:scale-95 transition"
+          className="glass flex h-10 w-10 items-center justify-center rounded-2xl active:scale-95 transition"
         >
-          <ChevronLeft size={20} className="text-foreground" />
+          <ChevronLeft size={19} className="text-foreground" />
         </button>
-        <p className="text-[17px] font-bold text-foreground">Profile & Settings</p>
-        <div className="h-11 w-11" />
+        <p className="text-[16px] font-bold text-foreground">Profile & Settings</p>
+        <div className="h-10 w-10" />
       </div>
 
       {/* Identity Hero */}
-      <div className="px-5 md:px-2 mt-4">
-        <div className="glass-strong p-5 flex items-center gap-4" style={{ borderRadius: 24 }}>
+      <div className={`${padX} mt-4`}>
+        <div className="glass-strong p-4 flex items-center gap-3.5" style={{ borderRadius: 24 }}>
           <div
-            className="h-16 w-16 rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white text-[20px] font-semibold flex-shrink-0"
+            className="h-14 w-14 rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white text-[18px] font-semibold flex-shrink-0"
             style={{ boxShadow: "0 6px 16px -4px rgba(74,144,226,0.5)" }}
           >
             {initials}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[17px] font-bold text-foreground truncate">{displayName}</p>
-            <p className="text-[12.5px] text-foreground/60 truncate">{user?.email || "No email set"}</p>
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
-              {user?.condition && (
-                <span className="glass rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-[#3A7BD5]">
-                  {user.condition}
-                </span>
-              )}
-              {user?.bloodType && (
-                <span className="glass rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-rose-600">
-                  Blood: {user.bloodType}
-                </span>
-              )}
-            </div>
+            <p className="text-[16px] font-bold text-foreground truncate">{displayName}</p>
+            <p className="text-[12px] text-foreground/60 truncate">{user?.email || "No email set"}</p>
+            {(user?.condition || user?.bloodType) && (
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
+                {user?.condition && (
+                  <span className="glass rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-[#3A7BD5]">
+                    {user.condition}
+                  </span>
+                )}
+                {user?.bloodType && (
+                  <span className="glass rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-rose-600">
+                    Blood: {user.bloodType}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
           <button
             onClick={openHealthProfile}
-            className="glass rounded-xl px-3 py-1.5 text-[12px] font-semibold text-[#3A7BD5] hover:bg-white/60 transition"
+            className="glass rounded-xl px-3 py-1.5 text-[12px] font-semibold text-[#3A7BD5] hover:bg-white/60 transition flex-shrink-0"
           >
             Edit
           </button>
@@ -234,7 +238,7 @@ const ProfileScreen = () => {
       </div>
 
       {/* Live Stats */}
-      <div className="px-5 md:px-2 mt-4 grid grid-cols-4 gap-2.5">
+      <div className={`${padX} mt-3.5 grid gap-2.5 ${isCompact ? "grid-cols-2" : "grid-cols-4"}`}>
         <Stat label="Streak" value={`${streakDays}d`} />
         <Stat label="Adherence" value={`${adherenceRate}%`} />
         <Stat label="Meds" value={String(medications.length)} />
@@ -242,11 +246,11 @@ const ProfileScreen = () => {
       </div>
 
       {/* Menu Rows */}
-      <div className="px-5 md:px-2 mt-5 space-y-2.5">
+      <div className={`${padX} mt-4 space-y-2.5`}>
         <Row
           icon={HeartPulse}
           label="Health profile & goals"
-          sub="Conditions, allergies, emergency contact, daily targets"
+          sub="Conditions, allergies, emergency contact, targets"
           onClick={openHealthProfile}
         />
         <Row
@@ -262,7 +266,7 @@ const ProfileScreen = () => {
         <Row
           icon={Shield}
           label="Privacy & data backup"
-          sub="Export JSON/CSV reports, restore backup, reset data"
+          sub="Export JSON/CSV, restore backup, reset"
           onClick={() => setModal("privacy")}
         />
         <Row
@@ -585,7 +589,7 @@ const Row = ({
     style={{ borderRadius: 20 }}
   >
     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/65 flex-shrink-0">
-      <Icon size={18} className="text-[#3A7BD5]" strokeWidth={2.2} />
+      <Icon size={17} className="text-[#3A7BD5]" strokeWidth={2.2} />
     </div>
     <div className="flex-1 text-left min-w-0">
       <p className="text-[14px] font-semibold text-foreground">{label}</p>

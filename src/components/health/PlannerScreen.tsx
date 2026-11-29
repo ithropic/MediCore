@@ -16,6 +16,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useMedications, timeOfDay } from "@/store/MedicationStore";
+import { useIsCompact } from "@/hooks/use-mobile";
 import { Medication, formatDateKey, getScheduledDosesForDate } from "@/lib/medications";
 import {
   DropdownMenu,
@@ -27,6 +28,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 
 const PlannerScreen = () => {
   const navigate = useNavigate();
+  const isCompact = useIsCompact();
   const {
     medications,
     isTaken,
@@ -98,39 +100,41 @@ const PlannerScreen = () => {
   };
 
   return (
-    <div className="relative min-h-full pb-28 md:pb-10 pt-2">
+    <div className={`relative min-h-full pt-2 ${isCompact ? "pb-24" : "pb-10"}`}>
       {/* Header */}
-      <div className="flex items-center justify-between px-5 md:px-2 pt-3">
+      <div className={`flex items-center justify-between pt-2 ${isCompact ? "px-4" : "px-2"}`}>
         <button
           onClick={() => navigate(-1)}
           aria-label="Back"
-          className="glass flex h-11 w-11 items-center justify-center rounded-2xl active:scale-95 transition"
+          className="glass flex h-10 w-10 items-center justify-center rounded-2xl active:scale-95 transition"
         >
-          <ChevronLeft size={20} className="text-foreground" />
+          <ChevronLeft size={19} className="text-foreground" />
         </button>
         <div className="text-center">
-          <p className="text-[12px] text-foreground/60">
+          <p className="text-[11.5px] text-foreground/60">
             {selectedDate.toLocaleString("en-US", { month: "long", year: "numeric" })}
           </p>
-          <p className="text-[17px] font-bold text-foreground -mt-0.5">Medication Planner</p>
+          <p className="text-[16px] font-bold text-foreground -mt-0.5">Planner</p>
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setManageOpen(true)}
-            className="glass hidden sm:flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-[12.5px] font-semibold text-foreground/80 hover:bg-white/50 transition"
-          >
-            <Pill size={15} className="text-[#3A7BD5]" />
-            Manage ({medications.length})
-          </button>
+          {!isCompact && (
+            <button
+              onClick={() => setManageOpen(true)}
+              className="glass flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-[12.5px] font-semibold text-foreground/80 hover:bg-white/50 transition"
+            >
+              <Pill size={15} className="text-[#3A7BD5]" />
+              Manage ({medications.length})
+            </button>
+          )}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 aria-label="More planner options"
-                className="glass flex h-11 w-11 items-center justify-center rounded-2xl active:scale-95 transition"
+                className="glass flex h-10 w-10 items-center justify-center rounded-2xl active:scale-95 transition"
               >
-                <MoreHorizontal size={20} className="text-foreground" />
+                <MoreHorizontal size={19} className="text-foreground" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="glass-strong border-white/60 rounded-2xl p-1.5 w-52">
@@ -151,27 +155,27 @@ const PlannerScreen = () => {
         </div>
       </div>
 
-      {/* Day strip with week navigation */}
-      <div className="px-4 md:px-2 mt-4">
-        <div className="glass flex items-center gap-1 p-2" style={{ borderRadius: 24 }}>
+      {/* Day strip */}
+      <div className={`mt-3 ${isCompact ? "px-4" : "px-2"}`}>
+        <div className="glass flex items-center gap-0.5 p-1.5" style={{ borderRadius: 22 }}>
           <button
             aria-label="Previous week"
             onClick={() => setWeekOffset((w) => w - 1)}
-            className="flex h-10 w-8 items-center justify-center rounded-xl text-foreground/60 hover:bg-white/40 active:scale-95"
+            className="flex h-9 w-7 items-center justify-center rounded-xl text-foreground/60 hover:bg-white/40 active:scale-95 flex-shrink-0"
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={15} />
           </button>
-          <div className="flex-1 grid grid-cols-7 gap-1">
+          <div className="flex-1 grid grid-cols-7 gap-0.5">
             {weekDays.map((d) => {
               const dKey = formatDateKey(d);
               const active = dKey === selectedKey;
               const isToday = dKey === todayKey;
-              const labels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+              const labels = ["S", "M", "T", "W", "T", "F", "S"];
               return (
                 <button
                   key={dKey}
                   onClick={() => setSelectedDate(d)}
-                  className={`flex flex-col items-center justify-center rounded-2xl py-2 transition active:scale-95 ${
+                  className={`flex flex-col items-center justify-center rounded-xl py-1.5 transition active:scale-95 ${
                     active
                       ? "text-white"
                       : isToday
@@ -182,13 +186,13 @@ const PlannerScreen = () => {
                     active
                       ? {
                           background: "linear-gradient(135deg, #5B9BD5, #3A7BD5)",
-                          boxShadow: "0 6px 16px -4px rgba(74,144,226,0.55)",
+                          boxShadow: "0 4px 12px -3px rgba(74,144,226,0.55)",
                         }
                       : {}
                   }
                 >
-                  <span className="text-[10px] font-semibold uppercase opacity-80">{labels[d.getDay()]}</span>
-                  <span className="text-[14.5px] font-bold mt-0.5">{d.getDate()}</span>
+                  <span className="text-[9.5px] font-semibold uppercase opacity-80">{labels[d.getDay()]}</span>
+                  <span className="text-[13.5px] font-bold mt-0.5">{d.getDate()}</span>
                 </button>
               );
             })}
@@ -196,9 +200,9 @@ const PlannerScreen = () => {
           <button
             aria-label="Next week"
             onClick={() => setWeekOffset((w) => w + 1)}
-            className="flex h-10 w-8 items-center justify-center rounded-xl text-foreground/60 hover:bg-white/40 active:scale-95"
+            className="flex h-9 w-7 items-center justify-center rounded-xl text-foreground/60 hover:bg-white/40 active:scale-95 flex-shrink-0"
           >
-            <ChevronRight size={16} />
+            <ChevronRight size={15} />
           </button>
         </div>
         {!isTodaySelected && (
@@ -216,11 +220,15 @@ const PlannerScreen = () => {
         )}
       </div>
 
-      <div className="px-5 md:px-2 mt-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div
+        className={`mt-4 grid gap-4 ${
+          isCompact ? "px-4 grid-cols-1" : "px-2 grid-cols-12 gap-5"
+        }`}
+      >
         {/* Progress Summary */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="glass-strong p-5 flex items-center gap-5" style={{ borderRadius: 28 }}>
-            <div className="relative h-20 w-20 flex-shrink-0">
+        <div className={`${isCompact ? "space-y-3" : "col-span-4 space-y-4"}`}>
+          <div className="glass-strong p-4 flex items-center gap-4" style={{ borderRadius: 24 }}>
+            <div className="relative h-18 w-18 flex-shrink-0" style={{ width: 72, height: 72 }}>
               <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
                 <circle cx="40" cy="40" r="34" stroke="rgba(255,255,255,0.5)" strokeWidth="8" fill="none" />
                 <circle
@@ -243,17 +251,17 @@ const PlannerScreen = () => {
                 </defs>
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-[18px] font-bold text-foreground leading-none">
+                <span className="text-[16px] font-bold text-foreground leading-none">
                   {takenForDay}/{totalForDay}
                 </span>
                 <span className="text-[9px] text-foreground/60 mt-0.5">doses</span>
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-[12px] text-foreground/60 font-medium">
+              <p className="text-[11.5px] text-foreground/60 font-medium">
                 {selectedDate.toLocaleString("en-US", { weekday: "long", month: "short", day: "numeric" })}
               </p>
-              <p className="text-[18px] font-bold text-foreground mt-0.5">
+              <p className="text-[17px] font-bold text-foreground mt-0.5">
                 {totalForDay === 0
                   ? "No scheduled doses"
                   : remaining > 0
@@ -261,32 +269,33 @@ const PlannerScreen = () => {
                   : "All done!"}
               </p>
               {isTodaySelected && next && (
-                <p className="text-[12px] text-foreground/60 mt-1 truncate">
+                <p className="text-[11.5px] text-foreground/60 mt-1 truncate">
                   Next: {next.time} — {next.med.name}
                 </p>
               )}
             </div>
           </div>
 
-          <button
-            onClick={() => navigate("/add")}
-            className="w-full gradient-blue text-white font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition"
-          >
-            <Plus size={18} strokeWidth={2.5} />
-            Add New Medication
-          </button>
-
-          <button
-            onClick={() => setManageOpen(true)}
-            className="w-full glass font-semibold text-[13.5px] text-foreground/80 py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-white/45 transition"
-          >
-            <PackagePlus size={16} className="text-[#3A7BD5]" />
-            Manage Inventory & Refills
-          </button>
+          <div className={`grid gap-2.5 ${isCompact ? "grid-cols-2" : "grid-cols-1"}`}>
+            <button
+              onClick={() => navigate("/add")}
+              className="gradient-blue text-white text-[13px] font-semibold py-3 rounded-2xl flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.98] transition"
+            >
+              <Plus size={16} strokeWidth={2.5} />
+              Add Med
+            </button>
+            <button
+              onClick={() => setManageOpen(true)}
+              className="glass text-[13px] font-semibold text-foreground/80 py-3 rounded-2xl flex items-center justify-center gap-1.5 hover:bg-white/45 transition"
+            >
+              <PackagePlus size={15} className="text-[#3A7BD5]" />
+              Manage ({medications.length})
+            </button>
+          </div>
         </div>
 
         {/* Time-of-day Sections */}
-        <div className="lg:col-span-8 space-y-5">
+        <div className={`${isCompact ? "space-y-4" : "col-span-8 space-y-5"}`}>
           <TimeSection
             icon={Sun}
             tone="from-[#FFD89B] to-[#F4A261]"
@@ -361,11 +370,11 @@ const PlannerScreen = () => {
                   className="glass flex items-center gap-3 p-3.5"
                   style={{ borderRadius: 20 }}
                 >
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3]">
-                    <Pill size={18} className="text-[#A0826D]" strokeWidth={2.2} />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3]">
+                    <Pill size={17} className="text-[#A0826D]" strokeWidth={2.2} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[14.5px] font-semibold text-foreground truncate">{med.name}</p>
+                    <p className="text-[14px] font-semibold text-foreground truncate">{med.name}</p>
                     <p className="text-[11.5px] text-foreground/55">
                       {med.dosage} · {med.remainingPills} left
                     </p>
@@ -403,7 +412,7 @@ const PlannerScreen = () => {
                   <div key={med.id} className="glass p-3.5 rounded-2xl flex items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <p className="text-[14.5px] font-semibold text-foreground truncate">{med.name}</p>
+                        <p className="text-[14px] font-semibold text-foreground truncate">{med.name}</p>
                         {isLow && (
                           <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800">
                             Low
@@ -479,24 +488,21 @@ const TimeSection = ({
   children: React.ReactNode;
 }) => (
   <div>
-    <div className="flex items-center justify-between mb-2.5 px-1">
+    <div className="flex items-center justify-between mb-2 px-1">
       <div className="flex items-center gap-2.5">
         <div
           className={`flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br ${tone}`}
           style={{ boxShadow: "0 4px 10px -2px rgba(31,42,55,0.18)" }}
         >
-          <Icon size={16} className="text-white" strokeWidth={2.4} />
+          <Icon size={15} className="text-white" strokeWidth={2.4} />
         </div>
         <div>
-          <p className="text-[15px] font-bold text-foreground leading-none">{title}</p>
-          <p className="text-[11px] text-foreground/55 mt-0.5">{sub}</p>
+          <p className="text-[14.5px] font-bold text-foreground leading-none">{title}</p>
+          <p className="text-[10.5px] text-foreground/55 mt-0.5">{sub}</p>
         </div>
       </div>
       {onMarkAll && (
-        <button
-          onClick={onMarkAll}
-          className="text-[11.5px] font-semibold text-[#3A7BD5] hover:underline"
-        >
+        <button onClick={onMarkAll} className="text-[11.5px] font-semibold text-[#3A7BD5] hover:underline">
           Mark all
         </button>
       )}
@@ -523,32 +529,32 @@ const PlanItem = ({
   onEdit: () => void;
 }) => (
   <div
-    className={`w-full glass flex items-center gap-3 p-3 transition ${taken ? "opacity-80" : ""}`}
+    className={`w-full glass flex items-center gap-2.5 p-3 transition ${taken ? "opacity-80" : ""}`}
     style={{ borderRadius: 20 }}
   >
-    <button onClick={onClick} className="flex flex-1 items-center gap-3 text-left min-w-0 active:scale-[0.99]">
-      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3] flex-shrink-0">
-        <Pill size={18} className="text-[#A0826D]" strokeWidth={2.2} />
+    <button onClick={onClick} className="flex flex-1 items-center gap-2.5 text-left min-w-0 active:scale-[0.99]">
+      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3] flex-shrink-0">
+        <Pill size={17} className="text-[#A0826D]" strokeWidth={2.2} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className={`text-[14.5px] font-semibold leading-tight truncate ${taken ? "line-through text-foreground/60" : "text-foreground"}`}>
+        <p className={`text-[14px] font-semibold leading-tight truncate ${taken ? "line-through text-foreground/60" : "text-foreground"}`}>
           {name}
         </p>
-        <p className="text-[11.5px] text-foreground/55">
+        <p className="text-[11px] text-foreground/55 truncate">
           {dose} · {hour} · {remainingPills} left
         </p>
       </div>
       {taken ? (
         <span
-          className="flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold text-white flex-shrink-0"
+          className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-semibold text-white flex-shrink-0"
           style={{ background: "linear-gradient(135deg, #A8E6CF, #56C596)" }}
         >
-          <Check size={12} strokeWidth={3} />
+          <Check size={11} strokeWidth={3} />
           Taken
         </span>
       ) : (
-        <span className="rounded-full bg-white/65 px-3 py-1 text-[11px] font-semibold text-foreground/70 border border-white/70 flex-shrink-0">
-          Tap to take
+        <span className="rounded-full bg-white/65 px-2.5 py-1 text-[10.5px] font-semibold text-foreground/70 border border-white/70 flex-shrink-0">
+          Take
         </span>
       )}
     </button>
@@ -557,7 +563,7 @@ const PlanItem = ({
       aria-label={`Edit ${name}`}
       className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/45 text-foreground/60 hover:bg-white/75 transition flex-shrink-0"
     >
-      <Edit3 size={14} />
+      <Edit3 size={13} />
     </button>
   </div>
 );
