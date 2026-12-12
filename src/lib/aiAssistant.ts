@@ -191,29 +191,31 @@ ${userMessage}`;
 
   // Tier 1: Supabase Edge Function (gemini-chat supports system/history, fallback to ai-assistant)
   if (navigator.onLine) {
-    try {
-      const { data, error } = await supabase.functions.invoke("gemini-chat", {
-        body: {
-          message: contextualPrompt,
-          history: history.slice(-8),
-        },
-      });
-      if (!error && data?.reply) {
-        return { reply: data.reply as string, source: "edge" };
+    if (supabase) {
+      try {
+        const { data, error } = await supabase.functions.invoke("gemini-chat", {
+          body: {
+            message: contextualPrompt,
+            history: history.slice(-8),
+          },
+        });
+        if (!error && data?.reply) {
+          return { reply: data.reply as string, source: "edge" };
+        }
+      } catch {
+        // fall through to Tier 2
       }
-    } catch {
-      // fall through to Tier 2
-    }
 
-    try {
-      const { data, error } = await supabase.functions.invoke("ai-assistant", {
-        body: { prompt: contextualPrompt },
-      });
-      if (!error && data?.reply) {
-        return { reply: data.reply as string, source: "edge" };
+      try {
+        const { data, error } = await supabase.functions.invoke("ai-assistant", {
+          body: { prompt: contextualPrompt },
+        });
+        if (!error && data?.reply) {
+          return { reply: data.reply as string, source: "edge" };
+        }
+      } catch {
+        // fall through to Tier 2
       }
-    } catch {
-      // fall through to Tier 2
     }
 
     // Tier 2: Direct Gemini SDK fallback if VITE_GEMINI_API_KEY is available
