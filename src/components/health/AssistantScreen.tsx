@@ -190,7 +190,7 @@ const AssistantScreen = () => {
     ? "h-full"
     : isCompact
     ? "h-[100dvh]"
-    : "h-[calc(100dvh-3rem)] max-w-4xl mx-auto";
+    : "h-[calc(100dvh-3rem)] w-full";
 
   return (
     <div className={`relative flex flex-col pt-2 ${containerHeightClass}`}>

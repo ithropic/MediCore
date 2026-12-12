@@ -129,106 +129,86 @@ const AddMedicationScreen = () => {
 
   const padX = isCompact ? "px-4" : "px-2";
 
-  return (
-    <div className={`relative min-h-full pt-2 max-w-2xl mx-auto ${isCompact ? "pb-24" : "pb-10"}`}>
-      <div className={`flex items-center justify-between pt-2 ${padX}`}>
-        <button
-          onClick={() => navigate(-1)}
-          aria-label="Back"
-          className="glass flex h-10 w-10 items-center justify-center rounded-2xl active:scale-95 transition"
-        >
-          <ChevronLeft size={19} className="text-foreground" />
-        </button>
-        <p className="text-[16px] font-bold text-foreground">
-          {editingMed ? "Edit medication" : "Add medication"}
+  const heroPreviewBlock = (
+    <div className="glass-strong p-4 flex items-center gap-3.5" style={{ borderRadius: 24 }}>
+      <div
+        className="flex h-14 w-14 items-center justify-center rounded-[20px] flex-shrink-0"
+        style={{
+          background: "linear-gradient(135deg, #FFF7ED 0%, #F5E6D3 100%)",
+          boxShadow: "inset 0 1px 1px rgba(255,255,255,0.7), 0 6px 16px -4px rgba(160,130,109,0.3)",
+        }}
+      >
+        <Pill size={24} className="text-[#A0826D]" strokeWidth={2.2} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-[11px] text-foreground/55 font-medium">
+          {editingMed ? "Editing medication" : "New medication"}
         </p>
+        <p className="text-[18px] font-bold text-foreground -mt-0.5 truncate">{name || "Atorvastatin"}</p>
+        <p className="text-[11.5px] text-foreground/55">
+          {dosageAmount ? `${dosageAmount} ${dosageUnit}` : "—"} · {form} · {frequency}
+        </p>
+      </div>
+      {(name || dosageAmount) && !editingMed && (
         <button
-          onClick={handleSave}
-          className="glass rounded-2xl px-3.5 py-2 text-[13px] font-bold text-[#3A7BD5] active:scale-95 transition"
+          onClick={() => {
+            setName("");
+            setDosageAmount("");
+          }}
+          aria-label="Clear"
+          className="glass-soft flex h-9 w-9 items-center justify-center rounded-2xl active:scale-90 transition"
         >
-          Save
+          <X size={16} className="text-foreground" strokeWidth={2.2} />
         </button>
-      </div>
+      )}
+    </div>
+  );
 
-      {/* Hero preview */}
-      <div className={`${padX} mt-4`}>
-        <div className="glass-strong p-4 flex items-center gap-3.5" style={{ borderRadius: 24 }}>
-          <div
-            className="flex h-14 w-14 items-center justify-center rounded-[20px] flex-shrink-0"
-            style={{
-              background: "linear-gradient(135deg, #FFF7ED 0%, #F5E6D3 100%)",
-              boxShadow: "inset 0 1px 1px rgba(255,255,255,0.7), 0 6px 16px -4px rgba(160,130,109,0.3)",
-            }}
-          >
-            <Pill size={24} className="text-[#A0826D]" strokeWidth={2.2} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[11px] text-foreground/55 font-medium">
-              {editingMed ? "Editing medication" : "New medication"}
-            </p>
-            <p className="text-[18px] font-bold text-foreground -mt-0.5 truncate">{name || "Atorvastatin"}</p>
-            <p className="text-[11.5px] text-foreground/55">
-              {dosageAmount ? `${dosageAmount} ${dosageUnit}` : "—"} · {form} · {frequency}
-            </p>
-          </div>
-          {(name || dosageAmount) && !editingMed && (
-            <button
-              onClick={() => {
-                setName("");
-                setDosageAmount("");
-              }}
-              aria-label="Clear"
-              className="glass-soft flex h-9 w-9 items-center justify-center rounded-2xl active:scale-90 transition"
-            >
-              <X size={16} className="text-foreground" strokeWidth={2.2} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Form fields */}
-      <div className={`${padX} mt-3.5 space-y-2.5`}>
-        <InputField label="Name" value={name} onChange={setName} placeholder="e.g. Metformin" />
-        <div className="grid grid-cols-2 gap-2.5">
-          <SelectField
-            label="Form"
-            value={form}
-            onChange={setForm}
-            options={["Tablet", "Capsule", "Softgel", "Liquid", "Drops", "Inhaler"]}
-          />
-          <InputField
-            label="Remaining supply"
-            value={remainingPills}
-            onChange={setRemainingPills}
-            placeholder="30"
-            type="number"
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          <InputField
-            label="Dosage"
-            value={dosageAmount}
-            onChange={setDosageAmount}
-            placeholder="500"
-            type="number"
-          />
-          <SelectField
-            label="Unit"
-            value={dosageUnit}
-            onChange={setDosageUnit}
-            options={["mg", "mcg", "IU", "ml", "g", "puffs"]}
-          />
-        </div>
+  const formFieldsBlock = (
+    <div className="space-y-2.5">
+      <InputField label="Name" value={name} onChange={setName} placeholder="e.g. Metformin" />
+      <div className="grid grid-cols-2 gap-2.5">
+        <SelectField
+          label="Form"
+          value={form}
+          onChange={setForm}
+          options={["Tablet", "Capsule", "Softgel", "Liquid", "Drops", "Inhaler"]}
+        />
         <InputField
-          label="Instructions / Notes (optional)"
-          value={instructions}
-          onChange={setInstructions}
-          placeholder="e.g. Take with food"
+          label="Remaining supply"
+          value={remainingPills}
+          onChange={setRemainingPills}
+          placeholder="30"
+          type="number"
         />
       </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <InputField
+          label="Dosage"
+          value={dosageAmount}
+          onChange={setDosageAmount}
+          placeholder="500"
+          type="number"
+        />
+        <SelectField
+          label="Unit"
+          value={dosageUnit}
+          onChange={setDosageUnit}
+          options={["mg", "mcg", "IU", "ml", "g", "puffs"]}
+        />
+      </div>
+      <InputField
+        label="Instructions / Notes (optional)"
+        value={instructions}
+        onChange={setInstructions}
+        placeholder="e.g. Take with food"
+      />
+    </div>
+  );
 
-      {/* Frequency */}
-      <div className={`${padX} mt-4`}>
+  const scheduleBlock = (
+    <div className="space-y-4">
+      <div>
         <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground/55 mb-1.5 ml-1">
           Frequency
         </p>
@@ -259,9 +239,8 @@ const AddMedicationScreen = () => {
         </div>
       </div>
 
-      {/* Weekly day picker */}
       {frequency === "Weekly" && (
-        <div className={`${padX} mt-3.5`}>
+        <div>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground/55 mb-1.5 ml-1">
             Repeat on days
           </p>
@@ -285,9 +264,8 @@ const AddMedicationScreen = () => {
         </div>
       )}
 
-      {/* Schedule */}
       {frequency !== "As needed" && (
-        <div className={`${padX} mt-4`}>
+        <div>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground/55 mb-1.5 ml-1">
             Schedule times
           </p>
@@ -323,25 +301,21 @@ const AddMedicationScreen = () => {
         </div>
       )}
 
-      {/* Reminder */}
-      <div className={`${padX} mt-4`}>
-        <div className="glass-cream flex items-center gap-3 p-3.5" style={{ borderRadius: 20 }}>
-          <div
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex-shrink-0"
-            style={{ boxShadow: "0 4px 12px -2px rgba(74,144,226,0.4)" }}
-          >
-            <Bell size={15} className="text-white" strokeWidth={2.4} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[13.5px] font-semibold text-foreground">Smart reminders</p>
-            <p className="text-[11.5px] text-foreground/55 truncate">Notify before each scheduled dose</p>
-          </div>
-          <Toggle on={reminders} onClick={() => setReminders((v) => !v)} />
+      <div className="glass-cream flex items-center gap-3 p-3.5" style={{ borderRadius: 20 }}>
+        <div
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex-shrink-0"
+          style={{ boxShadow: "0 4px 12px -2px rgba(74,144,226,0.4)" }}
+        >
+          <Bell size={15} className="text-white" strokeWidth={2.4} />
         </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[13.5px] font-semibold text-foreground">Smart reminders</p>
+          <p className="text-[11.5px] text-foreground/55 truncate">Notify before each scheduled dose</p>
+        </div>
+        <Toggle on={reminders} onClick={() => setReminders((v) => !v)} />
       </div>
 
-      {/* CTA */}
-      <div className={`${padX} mt-5 space-y-2.5`}>
+      <div className="space-y-2.5 pt-1">
         <button
           onClick={handleSave}
           className="w-full rounded-full py-3.5 text-[14.5px] font-semibold text-white active:scale-[0.98] transition disabled:opacity-50"
@@ -369,6 +343,45 @@ const AddMedicationScreen = () => {
           </button>
         )}
       </div>
+    </div>
+  );
+
+  return (
+    <div className={`relative min-h-full pt-2 w-full ${isCompact ? "pb-24" : "pb-10"}`}>
+      <div className={`flex items-center justify-between pt-2 ${padX}`}>
+        <button
+          onClick={() => navigate(-1)}
+          aria-label="Back"
+          className="glass flex h-10 w-10 items-center justify-center rounded-2xl active:scale-95 transition"
+        >
+          <ChevronLeft size={19} className="text-foreground" />
+        </button>
+        <p className="text-[16px] font-bold text-foreground">
+          {editingMed ? "Edit medication" : "Add medication"}
+        </p>
+        <button
+          onClick={handleSave}
+          className="glass rounded-2xl px-3.5 py-2 text-[13px] font-bold text-[#3A7BD5] active:scale-95 transition"
+        >
+          Save
+        </button>
+      </div>
+
+      {isCompact ? (
+        <div className={`${padX} mt-4 space-y-4`}>
+          {heroPreviewBlock}
+          {formFieldsBlock}
+          {scheduleBlock}
+        </div>
+      ) : (
+        <div className={`${padX} mt-5 grid grid-cols-12 gap-5 items-start`}>
+          <div className="col-span-6 space-y-4">
+            {heroPreviewBlock}
+            {formFieldsBlock}
+          </div>
+          <div className="col-span-6">{scheduleBlock}</div>
+        </div>
+      )}
     </div>
   );
 };

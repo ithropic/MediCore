@@ -187,8 +187,86 @@ const ProfileScreen = () => {
   const notifPerm = getNotificationPermission();
   const padX = isCompact ? "px-4" : "px-2";
 
+  const identityHeroBlock = (
+    <div className="glass-strong p-4 flex items-center gap-3.5" style={{ borderRadius: 24 }}>
+      <div
+        className="h-14 w-14 rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white text-[18px] font-semibold flex-shrink-0"
+        style={{ boxShadow: "0 6px 16px -4px rgba(74,144,226,0.5)" }}
+      >
+        {initials}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-[16px] font-bold text-foreground truncate">{displayName}</p>
+        <p className="text-[12px] text-foreground/60 truncate">{user?.email || "No email set"}</p>
+        {(user?.condition || user?.bloodType) && (
+          <div className="flex flex-wrap gap-1.5 mt-1.5">
+            {user?.condition && (
+              <span className="glass rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-[#3A7BD5]">
+                {user.condition}
+              </span>
+            )}
+            {user?.bloodType && (
+              <span className="glass rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-rose-600">
+                Blood: {user.bloodType}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+      <button
+        onClick={openHealthProfile}
+        className="glass rounded-xl px-3 py-1.5 text-[12px] font-semibold text-[#3A7BD5] hover:bg-white/60 transition flex-shrink-0"
+      >
+        Edit
+      </button>
+    </div>
+  );
+
+  const statsBlock = (
+    <div className="grid gap-2.5 grid-cols-2">
+      <Stat label="Streak" value={`${streakDays}d`} />
+      <Stat label="Adherence" value={`${adherenceRate}%`} />
+      <Stat label="Meds" value={String(medications.length)} />
+      <Stat label="Vitals" value={String(readings.length)} />
+    </div>
+  );
+
+  const menuRowsBlock = (
+    <div className="space-y-2.5">
+      <Row
+        icon={HeartPulse}
+        label="Health profile & goals"
+        sub="Conditions, allergies, emergency contact, targets"
+        onClick={openHealthProfile}
+      />
+      <Row
+        icon={Bell}
+        label="Notifications & reminders"
+        sub={
+          settings.notificationsEnabled
+            ? `Enabled · ${settings.reminderLeadMinutes}m lead time`
+            : "Reminders paused"
+        }
+        onClick={() => setModal("notifications")}
+      />
+      <Row
+        icon={Shield}
+        label="Privacy & data backup"
+        sub="Export JSON/CSV, restore backup, reset"
+        onClick={() => setModal("privacy")}
+      />
+      <Row
+        icon={Settings}
+        label="App preferences"
+        sub={`${settings.units === "metric" ? "Metric" : "Imperial"} units · Display`}
+        onClick={() => setModal("settings")}
+      />
+      <Row icon={LogOut} label="Sign out" sub="Return to onboarding screen" onClick={handleSignOut} />
+    </div>
+  );
+
   return (
-    <div className={`relative min-h-full pt-2 max-w-3xl mx-auto ${isCompact ? "pb-24" : "pb-10"}`}>
+    <div className={`relative min-h-full pt-2 w-full ${isCompact ? "pb-24" : "pb-10"}`}>
       <div className={`flex items-center justify-between pt-2 ${padX}`}>
         <button
           onClick={() => navigate(-1)}
@@ -201,82 +279,21 @@ const ProfileScreen = () => {
         <div className="h-10 w-10" />
       </div>
 
-      {/* Identity Hero */}
-      <div className={`${padX} mt-4`}>
-        <div className="glass-strong p-4 flex items-center gap-3.5" style={{ borderRadius: 24 }}>
-          <div
-            className="h-14 w-14 rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white text-[18px] font-semibold flex-shrink-0"
-            style={{ boxShadow: "0 6px 16px -4px rgba(74,144,226,0.5)" }}
-          >
-            {initials}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[16px] font-bold text-foreground truncate">{displayName}</p>
-            <p className="text-[12px] text-foreground/60 truncate">{user?.email || "No email set"}</p>
-            {(user?.condition || user?.bloodType) && (
-              <div className="flex flex-wrap gap-1.5 mt-1.5">
-                {user?.condition && (
-                  <span className="glass rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-[#3A7BD5]">
-                    {user.condition}
-                  </span>
-                )}
-                {user?.bloodType && (
-                  <span className="glass rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-rose-600">
-                    Blood: {user.bloodType}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-          <button
-            onClick={openHealthProfile}
-            className="glass rounded-xl px-3 py-1.5 text-[12px] font-semibold text-[#3A7BD5] hover:bg-white/60 transition flex-shrink-0"
-          >
-            Edit
-          </button>
+      {isCompact ? (
+        <div className={`${padX} mt-4 space-y-4`}>
+          {identityHeroBlock}
+          {statsBlock}
+          {menuRowsBlock}
         </div>
-      </div>
-
-      {/* Live Stats */}
-      <div className={`${padX} mt-3.5 grid gap-2.5 ${isCompact ? "grid-cols-2" : "grid-cols-4"}`}>
-        <Stat label="Streak" value={`${streakDays}d`} />
-        <Stat label="Adherence" value={`${adherenceRate}%`} />
-        <Stat label="Meds" value={String(medications.length)} />
-        <Stat label="Vitals" value={String(readings.length)} />
-      </div>
-
-      {/* Menu Rows */}
-      <div className={`${padX} mt-4 space-y-2.5`}>
-        <Row
-          icon={HeartPulse}
-          label="Health profile & goals"
-          sub="Conditions, allergies, emergency contact, targets"
-          onClick={openHealthProfile}
-        />
-        <Row
-          icon={Bell}
-          label="Notifications & reminders"
-          sub={
-            settings.notificationsEnabled
-              ? `Enabled · ${settings.reminderLeadMinutes}m lead time`
-              : "Reminders paused"
-          }
-          onClick={() => setModal("notifications")}
-        />
-        <Row
-          icon={Shield}
-          label="Privacy & data backup"
-          sub="Export JSON/CSV, restore backup, reset"
-          onClick={() => setModal("privacy")}
-        />
-        <Row
-          icon={Settings}
-          label="App preferences"
-          sub={`${settings.units === "metric" ? "Metric" : "Imperial"} units · Display`}
-          onClick={() => setModal("settings")}
-        />
-        <Row icon={LogOut} label="Sign out" sub="Return to onboarding screen" onClick={handleSignOut} />
-      </div>
+      ) : (
+        <div className={`${padX} mt-5 grid grid-cols-12 gap-5 items-start`}>
+          <div className="col-span-5 space-y-4">
+            {identityHeroBlock}
+            {statsBlock}
+          </div>
+          <div className="col-span-7">{menuRowsBlock}</div>
+        </div>
+      )}
 
       {/* Health Profile Modal */}
       <Dialog open={modal === "profile"} onOpenChange={(o) => !o && setModal(null)}>

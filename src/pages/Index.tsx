@@ -115,7 +115,7 @@ const Index = () => {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="w-full max-w-lg"
+          className="w-full max-w-[1440px]"
         >
           <LandingScreen />
         </motion.div>
@@ -218,8 +218,8 @@ const Index = () => {
         }}
       />
 
-      <div className="mx-auto max-w-7xl px-6 py-6 flex gap-6 min-h-[100dvh]">
-        <aside className="w-64 flex-shrink-0 flex flex-col gap-4 sticky top-6 h-[calc(100dvh-3rem)]">
+      <div className="w-full px-6 lg:px-8 py-6 flex gap-6 min-h-[100dvh]">
+        <aside className="w-64 xl:w-72 flex-shrink-0 flex flex-col gap-4 sticky top-6 h-[calc(100dvh-3rem)]">
           <div className="glass-strong p-4 flex items-center gap-3" style={{ borderRadius: 24 }}>
             <div
               className="flex h-11 w-11 items-center justify-center rounded-2xl text-white"
