@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import IconTile from "./IconTile";
 import { useMedications, timeOfDay } from "@/store/MedicationStore";
 import { useUser } from "@/store/UserStore";
@@ -150,26 +150,34 @@ const DashboardScreen = () => {
   const notifPerm = getNotificationPermission();
 
   const adherenceSummaryBlock = (
-    <div className="glass-strong p-4" style={{ borderRadius: 22 }}>
+    <div className={`glass-strong ${isCompact ? "p-4" : "p-5"}`} style={{ borderRadius: 22 }}>
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-[11px] font-medium text-foreground/60">Medication adherence today</p>
-          <div className="flex items-baseline gap-2 mt-0.5 flex-wrap">
-            <p className="text-[22px] font-bold text-foreground leading-none">
+          <p className={`${isCompact ? "text-[11px]" : "text-[12.5px]"} font-medium text-foreground/65`}>
+            Medication adherence today
+          </p>
+          <div className="flex items-baseline gap-2.5 mt-1 flex-wrap">
+            <p className={`${isCompact ? "text-[22px]" : "text-[28px]"} font-bold text-foreground leading-none`}>
               {adherenceRate}
-              <span className="text-[13px] font-semibold text-foreground/50">%</span>
+              <span className={`${isCompact ? "text-[13px]" : "text-[15px]"} font-semibold text-foreground/55`}>
+                %
+              </span>
             </p>
-            <p className="text-[11.5px] text-foreground/55">
+            <p className={`${isCompact ? "text-[11.5px]" : "text-[13px]"} text-foreground/60`}>
               {takenCountToday}/{totalDosesToday} doses
             </p>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">
-              <Flame size={11} /> {streakDays}d streak
+            <span
+              className={`inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 ${
+                isCompact ? "text-[10.5px]" : "text-[12px]"
+              } font-semibold text-amber-800`}
+            >
+              <Flame size={12} /> {streakDays}d streak
             </span>
           </div>
         </div>
-        <IconTile icon={Sparkles} tone="cream" size="sm" />
+        <IconTile icon={Sparkles} tone="cream" size={isCompact ? "sm" : "md"} />
       </div>
-      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/40">
+      <div className={`mt-3.5 ${isCompact ? "h-1.5" : "h-2"} w-full overflow-hidden rounded-full bg-white/45`}>
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{
@@ -180,7 +188,7 @@ const DashboardScreen = () => {
         />
       </div>
       {next && (
-        <p className="mt-2.5 text-[11.5px] text-foreground/65">
+        <p className={`mt-3 ${isCompact ? "text-[11.5px]" : "text-[13px]"} text-foreground/70`}>
           Next: <span className="font-semibold text-foreground">{next.med.name}</span> at {next.time} (
           {next.tomorrow ? "tomorrow" : `in ${next.minutesUntil} min`})
         </p>
@@ -190,18 +198,23 @@ const DashboardScreen = () => {
 
   const todaysPlanBlock = (
     <div>
-      <div className="flex items-center justify-between mb-2.5 px-1">
-        <p className="text-[15.5px] font-bold text-foreground">Today's plan</p>
+      <div className="flex items-center justify-between mb-3 px-1">
+        <p className={`${isCompact ? "text-[15.5px]" : "text-[18px]"} font-bold text-foreground`}>
+          Today's plan
+        </p>
         <button
           onClick={() => navigate("/planner")}
-          className="text-[12px] font-semibold text-[#3A7BD5] active:scale-95 transition"
+          className={`${isCompact ? "text-[12px]" : "text-[13.5px]"} font-semibold text-[#3A7BD5] active:scale-95 transition hover:underline`}
         >
           Open planner
         </button>
       </div>
-      <div className="space-y-2.5">
+      <div className={isCompact ? "space-y-2.5" : "space-y-3"}>
         {todaysPlan.length === 0 && (
-          <div className="glass p-4 text-center text-[13px] text-foreground/60" style={{ borderRadius: 20 }}>
+          <div
+            className={`glass ${isCompact ? "p-4 text-[13px]" : "p-5 text-[14.5px]"} text-center text-foreground/60`}
+            style={{ borderRadius: 20 }}
+          >
             No scheduled doses today. Tap + to add a medication.
           </div>
         )}
@@ -213,6 +226,7 @@ const DashboardScreen = () => {
             dose={`${med.dosage} · 1 ${med.form}`}
             section={timeOfDay(time)}
             taken={isTaken(med.id, time)}
+            compact={isCompact}
             onToggle={() => handleToggleDose(med, time)}
           />
         ))}
@@ -222,16 +236,18 @@ const DashboardScreen = () => {
 
   const vitalsGridBlock = (
     <div>
-      <div className="flex items-center justify-between mb-2.5 px-1">
-        <p className="text-[15.5px] font-bold text-foreground">Live Vitals</p>
+      <div className="flex items-center justify-between mb-3 px-1">
+        <p className={`${isCompact ? "text-[15.5px]" : "text-[18px]"} font-bold text-foreground`}>
+          Live Vitals
+        </p>
         <button
           onClick={() => openVitalLogger(selectedVital)}
-          className="text-[12px] font-semibold text-[#3A7BD5] hover:underline"
+          className={`${isCompact ? "text-[12px]" : "text-[13.5px]"} font-semibold text-[#3A7BD5] hover:underline`}
         >
           + Record
         </button>
       </div>
-      <div className={`grid gap-2.5 ${isCompact ? "grid-cols-2" : "grid-cols-2 xl:grid-cols-4"}`}>
+      <div className={`grid ${isCompact ? "grid-cols-2 gap-2.5" : "grid-cols-2 xl:grid-cols-4 gap-3.5"}`}>
         {VITAL_CARDS.map(({ type, icon, tone }) => {
           const meta = VITAL_META[type];
           const latest = getLatest(type);
@@ -241,16 +257,18 @@ const DashboardScreen = () => {
             <button
               key={type}
               onClick={() => setSelectedVital(type)}
-              className={`text-left p-3 transition active:scale-[0.98] ${
-                active ? "glass-strong ring-2 ring-[#4A90E2]/60" : "glass hover:bg-white/40"
+              className={`text-left ${isCompact ? "p-3" : "p-4 lg:p-5"} transition active:scale-[0.98] ${
+                active ? "glass-strong ring-2 ring-[#4A90E2]/65" : "glass hover:bg-white/45"
               }`}
-              style={{ borderRadius: 20 }}
+              style={{ borderRadius: 22 }}
             >
-              <div className="flex items-center justify-between mb-2">
-                <IconTile icon={icon} tone={tone} size="sm" />
+              <div className="flex items-center justify-between mb-2.5">
+                <IconTile icon={icon} tone={tone} size={isCompact ? "sm" : "md"} />
                 {evalRes && (
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${
+                    className={`rounded-full px-2.5 py-0.5 ${
+                      isCompact ? "text-[9.5px]" : "text-[11px]"
+                    } font-semibold ${
                       evalRes.tone === "mint"
                         ? "bg-emerald-500/15 text-emerald-700"
                         : evalRes.tone === "amber"
@@ -262,14 +280,18 @@ const DashboardScreen = () => {
                   </span>
                 )}
               </div>
-              <p className="text-[11px] font-medium text-foreground/60">{meta.shortLabel}</p>
-              <p className="text-[16px] font-bold text-foreground mt-0.5 leading-tight">
+              <p className={`${isCompact ? "text-[11px]" : "text-[13px]"} font-medium text-foreground/65`}>
+                {meta.shortLabel}
+              </p>
+              <p className={`${isCompact ? "text-[16px]" : "text-[22px] lg:text-[24px]"} font-bold text-foreground mt-0.5 leading-tight`}>
                 {latest
                   ? type === "blood_pressure" && latest.secondaryValue !== undefined
                     ? `${latest.value}/${latest.secondaryValue}`
                     : latest.value
                   : "—"}
-                <span className="text-[10.5px] font-semibold text-foreground/50 ml-1">{meta.unit}</span>
+                <span className={`${isCompact ? "text-[10.5px]" : "text-[12.5px]"} font-semibold text-foreground/55 ml-1`}>
+                  {meta.unit}
+                </span>
               </p>
             </button>
           );
@@ -279,48 +301,62 @@ const DashboardScreen = () => {
   );
 
   const trendChartBlock = (
-    <div className="glass-strong p-4" style={{ borderRadius: 22 }}>
-      <div className="flex items-center justify-between mb-2.5">
+    <div className={`glass-strong ${isCompact ? "p-4" : "p-5 lg:p-6"}`} style={{ borderRadius: 24 }}>
+      <div className="flex items-center justify-between mb-3.5">
         <div className="min-w-0">
-          <p className="text-[10px] uppercase tracking-wider font-semibold text-foreground/50">
+          <p className={`${isCompact ? "text-[10px]" : "text-[11.5px]"} uppercase tracking-wider font-semibold text-foreground/55`}>
             14-Day Trend
           </p>
-          <p className="text-[14px] font-bold text-foreground truncate">
+          <p className={`${isCompact ? "text-[14px]" : "text-[18px]"} font-bold text-foreground truncate mt-0.5`}>
             {VITAL_META[selectedVital].label}{" "}
-            <span className="text-[11px] font-medium text-foreground/55">
+            <span className={`${isCompact ? "text-[11px]" : "text-[13.5px]"} font-medium text-foreground/60`}>
               ({VITAL_META[selectedVital].normalRangeLabel})
             </span>
           </p>
         </div>
         <button
           onClick={() => openVitalLogger(selectedVital)}
-          className="glass rounded-full px-3 py-1 text-[11px] font-semibold text-[#3A7BD5] active:scale-95 transition flex-shrink-0"
+          className={`glass rounded-full ${
+            isCompact ? "px-3 py-1 text-[11px]" : "px-4 py-1.5 text-[12.5px]"
+          } font-semibold text-[#3A7BD5] hover:bg-white/65 active:scale-95 transition flex-shrink-0`}
         >
           + Log
         </button>
       </div>
-      <div className={isCompact ? "h-36 w-full" : "h-44 w-full"}>
+      <div className={isCompact ? "h-36 w-full" : "h-64 xl:h-72 w-full"}>
         {chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 6, right: 6, left: 6, bottom: 0 }}>
+            <AreaChart data={chartData} margin={{ top: 8, right: 10, left: isCompact ? 6 : -12, bottom: 0 }}>
               <defs>
                 <linearGradient id="vitalAreaGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#4A90E2" stopOpacity={0.45} />
-                  <stop offset="95%" stopColor="#4A90E2" stopOpacity={0.02} />
+                  <stop offset="95%" stopColor="#4A90E2" stopOpacity={0.04} />
                 </linearGradient>
               </defs>
+              {!isCompact && (
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.45)" vertical={false} />
+              )}
               <XAxis
                 dataKey="date"
-                tick={{ fontSize: 10, fill: "rgba(31,42,55,0.55)" }}
+                tick={{ fontSize: isCompact ? 10 : 12, fill: "rgba(31,42,55,0.65)" }}
                 axisLine={false}
                 tickLine={false}
               />
+              {!isCompact && (
+                <YAxis
+                  domain={["auto", "auto"]}
+                  tick={{ fontSize: 12, fill: "rgba(31,42,55,0.6)" }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={44}
+                />
+              )}
               <Tooltip
                 contentStyle={{
-                  background: "rgba(255,255,255,0.92)",
+                  background: "rgba(255,255,255,0.94)",
                   borderRadius: 14,
                   border: "1px solid rgba(255,255,255,0.8)",
-                  fontSize: 12,
+                  fontSize: 13,
                 }}
                 formatter={(val: number, _name, item) => {
                   const sec = item?.payload?.secondary;
@@ -336,15 +372,16 @@ const DashboardScreen = () => {
                 type="monotone"
                 dataKey="value"
                 stroke="#3A7BD5"
-                strokeWidth={2.5}
+                strokeWidth={2.75}
                 fill="url(#vitalAreaGrad)"
-                dot={{ r: 3, fill: "#3A7BD5" }}
-                activeDot={{ r: 5 }}
+                dot={{ r: isCompact ? 3 : 4, fill: "#3A7BD5" }}
+                activeDot={{ r: 6 }}
+                animationDuration={300}
               />
             </AreaChart>
           </ResponsiveContainer>
         ) : (
-          <div className="h-full flex items-center justify-center text-[13px] text-foreground/55">
+          <div className="h-full flex items-center justify-center text-[14px] text-foreground/55">
             No readings yet for {VITAL_META[selectedVital].label}.
           </div>
         )}
@@ -418,24 +455,24 @@ const DashboardScreen = () => {
       </div>
     </div>
   ) : (
-    <div className="grid grid-cols-3 gap-3">
-      <div className="glass p-3.5" style={{ borderRadius: 20 }}>
+    <div className="grid grid-cols-3 gap-3.5">
+      <div className="glass p-4 lg:p-5" style={{ borderRadius: 22 }}>
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground/70">
-            <Footprints size={15} className="text-[#3A7BD5]" /> Steps
+          <span className="flex items-center gap-2 text-[13.5px] font-semibold text-foreground/75">
+            <Footprints size={17} className="text-[#3A7BD5]" /> Steps
           </span>
           <button
             onClick={() => updateWellness({ steps: todayWellness.steps + 500 })}
-            className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-[#3A7BD5] active:scale-95"
+            className="rounded-full bg-white/70 px-2.5 py-0.5 text-[11.5px] font-bold text-[#3A7BD5] hover:bg-white active:scale-95 transition"
           >
             +500
           </button>
         </div>
-        <p className="text-[18px] font-bold text-foreground mt-1.5">
+        <p className="text-[22px] font-bold text-foreground mt-2">
           {todayWellness.steps.toLocaleString()}
-          <span className="text-[11px] font-medium text-foreground/50"> / {goals.steps.toLocaleString()}</span>
+          <span className="text-[12.5px] font-medium text-foreground/55"> / {goals.steps.toLocaleString()}</span>
         </p>
-        <div className="mt-2 h-1.5 rounded-full bg-white/40 overflow-hidden">
+        <div className="mt-2.5 h-2 rounded-full bg-white/45 overflow-hidden">
           <div
             className="h-full rounded-full bg-gradient-to-r from-[#5B9BD5] to-[#3A7BD5]"
             style={{ width: `${Math.min(100, Math.round((todayWellness.steps / goals.steps) * 100))}%` }}
@@ -443,33 +480,33 @@ const DashboardScreen = () => {
         </div>
       </div>
 
-      <div className="glass p-3.5" style={{ borderRadius: 20 }}>
+      <div className="glass p-4 lg:p-5" style={{ borderRadius: 22 }}>
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground/70">
-            <Moon size={15} className="text-[#7E6DD1]" /> Sleep
+          <span className="flex items-center gap-2 text-[13.5px] font-semibold text-foreground/75">
+            <Moon size={17} className="text-[#7E6DD1]" /> Sleep
           </span>
-          <div className="flex gap-1">
+          <div className="flex gap-1.5">
             <button
               onClick={() =>
                 updateWellness({ sleepHours: Number(Math.max(0, todayWellness.sleepHours - 0.5).toFixed(1)) })
               }
-              className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-foreground/70"
+              className="rounded-full bg-white/70 px-2.5 py-0.5 text-[11.5px] font-bold text-foreground/75 hover:bg-white transition"
             >
               -0.5
             </button>
             <button
               onClick={() => updateWellness({ sleepHours: Number((todayWellness.sleepHours + 0.5).toFixed(1)) })}
-              className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-[#7E6DD1]"
+              className="rounded-full bg-white/70 px-2.5 py-0.5 text-[11.5px] font-bold text-[#7E6DD1] hover:bg-white transition"
             >
               +0.5
             </button>
           </div>
         </div>
-        <p className="text-[18px] font-bold text-foreground mt-1.5">
+        <p className="text-[22px] font-bold text-foreground mt-2">
           {todayWellness.sleepHours}h
-          <span className="text-[11px] font-medium text-foreground/50"> / {goals.sleepHours}h</span>
+          <span className="text-[12.5px] font-medium text-foreground/55"> / {goals.sleepHours}h</span>
         </p>
-        <div className="mt-2 h-1.5 rounded-full bg-white/40 overflow-hidden">
+        <div className="mt-2.5 h-2 rounded-full bg-white/45 overflow-hidden">
           <div
             className="h-full rounded-full bg-gradient-to-r from-[#B5A4E8] to-[#7E6DD1]"
             style={{
@@ -479,31 +516,31 @@ const DashboardScreen = () => {
         </div>
       </div>
 
-      <div className="glass p-3.5" style={{ borderRadius: 20 }}>
+      <div className="glass p-4 lg:p-5" style={{ borderRadius: 22 }}>
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground/70">
-            <Droplets size={15} className="text-[#56C596]" /> Water
+          <span className="flex items-center gap-2 text-[13.5px] font-semibold text-foreground/75">
+            <Droplets size={17} className="text-[#56C596]" /> Water
           </span>
-          <div className="flex gap-1">
+          <div className="flex gap-1.5">
             <button
               onClick={() => updateWellness({ waterGlasses: Math.max(0, todayWellness.waterGlasses - 1) })}
-              className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-foreground/70"
+              className="rounded-full bg-white/70 px-2.5 py-0.5 text-[11.5px] font-bold text-foreground/75 hover:bg-white transition"
             >
               -1
             </button>
             <button
               onClick={() => updateWellness({ waterGlasses: todayWellness.waterGlasses + 1 })}
-              className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-bold text-emerald-700"
+              className="rounded-full bg-white/70 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-700 hover:bg-white transition"
             >
               +1
             </button>
           </div>
         </div>
-        <p className="text-[18px] font-bold text-foreground mt-1.5">
+        <p className="text-[22px] font-bold text-foreground mt-2">
           {todayWellness.waterGlasses}
-          <span className="text-[11px] font-medium text-foreground/50"> / {goals.waterGlasses} glasses</span>
+          <span className="text-[12.5px] font-medium text-foreground/55"> / {goals.waterGlasses} glasses</span>
         </p>
-        <div className="mt-2 h-1.5 rounded-full bg-white/40 overflow-hidden">
+        <div className="mt-2.5 h-2 rounded-full bg-white/45 overflow-hidden">
           <div
             className="h-full rounded-full bg-gradient-to-r from-[#A8E6CF] to-[#56C596]"
             style={{
@@ -521,37 +558,47 @@ const DashboardScreen = () => {
       <div className={`flex items-center justify-between pt-2 ${isCompact ? "px-4" : "px-2"}`}>
         <button
           onClick={() => navigate("/profile")}
-          className="flex items-center gap-3 active:scale-[0.97] transition min-w-0"
+          className="flex items-center gap-3.5 active:scale-[0.97] transition min-w-0"
         >
           <div
-            className="h-11 w-11 rounded-full bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3] p-[2px] flex-shrink-0"
+            className={`${isCompact ? "h-11 w-11" : "h-12 w-12"} rounded-full bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3] p-[2px] flex-shrink-0`}
             style={{ boxShadow: "0 4px 12px rgba(31,42,55,0.15)" }}
           >
-            <div className="h-full w-full rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white text-[14px] font-semibold">
+            <div
+              className={`h-full w-full rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white ${
+                isCompact ? "text-[14px]" : "text-[15px]"
+              } font-semibold`}
+            >
               {initials}
             </div>
           </div>
           <div className="text-left min-w-0">
-            <p className="text-[12px] text-foreground/60">{getGreeting()}</p>
-            <p className="text-[17px] font-bold text-foreground -mt-0.5 truncate">{displayName}</p>
+            <p className={`${isCompact ? "text-[12px]" : "text-[13.5px]"} text-foreground/65`}>{getGreeting()}</p>
+            <p className={`${isCompact ? "text-[17px]" : "text-[22px]"} font-bold text-foreground -mt-0.5 truncate`}>
+              {displayName}
+            </p>
           </div>
         </button>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2.5 flex-shrink-0">
           <button
             onClick={() => openVitalLogger(selectedVital)}
             aria-label="Log Vital"
-            className="glass flex items-center gap-1.5 rounded-2xl px-3 py-2.5 text-[12px] font-semibold text-[#3A7BD5] hover:bg-white/50 active:scale-95 transition"
+            className={`glass flex items-center gap-1.5 rounded-2xl ${
+              isCompact ? "px-3 py-2.5 text-[12px]" : "px-4 py-2.5 text-[13.5px]"
+            } font-semibold text-[#3A7BD5] hover:bg-white/60 active:scale-95 transition`}
           >
-            <Plus size={15} strokeWidth={2.5} />
+            <Plus size={16} strokeWidth={2.5} />
             <span>{isCompact ? "Vital" : "Log Vital"}</span>
           </button>
           <button
             onClick={() => setAlertsOpen(true)}
             aria-label="Notifications"
-            className="glass relative flex h-10 w-10 items-center justify-center rounded-2xl active:scale-95 transition"
+            className={`glass relative flex ${
+              isCompact ? "h-10 w-10" : "h-11 w-11"
+            } items-center justify-center rounded-2xl hover:bg-white/60 active:scale-95 transition`}
           >
-            <Bell size={17} strokeWidth={2.2} className="text-foreground" />
+            <Bell size={18} strokeWidth={2.2} className="text-foreground" />
             {alerts.length > 0 && (
               <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E85C7C] px-1 text-[9.5px] font-bold text-white shadow">
                 {alerts.length}
@@ -568,17 +615,17 @@ const DashboardScreen = () => {
           {vitalsGridBlock}
           {trendChartBlock}
           {wellnessBlock}
-          <AdherenceCalendar getAdherenceForDate={getAdherenceForDate} />
+          <AdherenceCalendar getAdherenceForDate={getAdherenceForDate} compact />
         </div>
       ) : (
-        <div className="px-2 mt-5 grid grid-cols-12 gap-5">
-          <div className="col-span-7 space-y-4">
+        <div className="px-2 mt-5 grid grid-cols-12 gap-5 lg:gap-6 items-start">
+          <div className="col-span-7 space-y-5">
             {vitalsGridBlock}
             {trendChartBlock}
             {wellnessBlock}
           </div>
-          <div className="col-span-5 space-y-4">
-            <AdherenceCalendar getAdherenceForDate={getAdherenceForDate} />
+          <div className="col-span-5 space-y-5">
+            <AdherenceCalendar getAdherenceForDate={getAdherenceForDate} compact={false} />
             {adherenceSummaryBlock}
             {todaysPlanBlock}
           </div>
@@ -767,8 +814,10 @@ const DashboardScreen = () => {
 
 const AdherenceCalendar = ({
   getAdherenceForDate,
+  compact = false,
 }: {
   getAdherenceForDate: (date: Date) => { taken: number; total: number; rate: number | null };
+  compact?: boolean;
 }) => {
   const [windowOffset, setWindowOffset] = useState(0);
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
@@ -795,13 +844,15 @@ const AdherenceCalendar = ({
   }, [selectedDayKey, days, getAdherenceForDate]);
 
   return (
-    <div className="glass-strong p-4" style={{ borderRadius: 22 }}>
-      <div className="flex items-center justify-between mb-3">
+    <div className={`glass-strong ${compact ? "p-4" : "p-5"}`} style={{ borderRadius: 22 }}>
+      <div className="flex items-center justify-between mb-3.5">
         <div>
-          <p className="text-[10px] uppercase tracking-wider font-semibold text-foreground/50">
+          <p className={`${compact ? "text-[10px]" : "text-[11.5px]"} uppercase tracking-wider font-semibold text-foreground/55`}>
             14-Day Adherence
           </p>
-          <p className="text-[13.5px] font-bold text-foreground -mt-0.5">{rangeLabel}</p>
+          <p className={`${compact ? "text-[13.5px]" : "text-[16px]"} font-bold text-foreground mt-0.5`}>
+            {rangeLabel}
+          </p>
         </div>
         <div className="flex gap-1.5">
           <button
@@ -810,9 +861,9 @@ const AdherenceCalendar = ({
               setWindowOffset((w) => w + 1);
               setSelectedDayKey(null);
             }}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/60 border border-white/70 active:scale-95 transition"
+            className={`flex ${compact ? "h-7 w-7" : "h-8 w-8"} items-center justify-center rounded-full bg-white/65 border border-white/75 active:scale-95 transition`}
           >
-            <ChevronLeft size={14} className="text-foreground/75" />
+            <ChevronLeft size={15} className="text-foreground/75" />
           </button>
           <button
             aria-label="Next 14 days"
@@ -821,14 +872,14 @@ const AdherenceCalendar = ({
               setWindowOffset((w) => Math.max(0, w - 1));
               setSelectedDayKey(null);
             }}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/60 border border-white/70 active:scale-95 transition disabled:opacity-40"
+            className={`flex ${compact ? "h-7 w-7" : "h-8 w-8"} items-center justify-center rounded-full bg-white/65 border border-white/75 active:scale-95 transition disabled:opacity-40`}
           >
-            <ChevronRight size={14} className="text-foreground/75" />
+            <ChevronRight size={15} className="text-foreground/75" />
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1.5">
+      <div className={`grid grid-cols-7 ${compact ? "gap-1.5" : "gap-2"}`}>
         {days.map((d) => {
           const key = formatDateKey(d);
           const stats = getAdherenceForDate(d);
@@ -844,19 +895,21 @@ const AdherenceCalendar = ({
               onClick={() => setSelectedDayKey(isSelected ? null : key)}
               className="flex flex-col items-center gap-1 focus:outline-none"
             >
-              <span className="text-[9px] font-semibold text-foreground/45 uppercase">
+              <span className={`${compact ? "text-[9px]" : "text-[10.5px]"} font-semibold text-foreground/50 uppercase`}>
                 {weekdayShort[d.getDay()]}
               </span>
               <div
-                className={`flex w-full items-center justify-center rounded-md text-[10.5px] font-semibold transition ${
+                className={`flex w-full items-center justify-center rounded-lg ${
+                  compact ? "text-[10.5px]" : "text-[12.5px]"
+                } font-semibold transition ${
                   isFull
                     ? "text-white"
                     : isPartial
                     ? "bg-[#5B9BD5]/35 text-foreground border border-[#5B9BD5]/50"
-                    : "bg-white/45 text-foreground/50 border border-white/55"
+                    : "bg-white/50 text-foreground/55 border border-white/60"
                 } ${isToday ? "ring-2 ring-[#3A7BD5]" : ""} ${isSelected ? "scale-105 ring-2 ring-foreground/60" : ""}`}
                 style={{
-                  height: 28,
+                  height: compact ? 28 : 36,
                   ...(isFull
                     ? {
                         background: "linear-gradient(135deg, #5B9BD5 0%, #3A7BD5 100%)",
@@ -874,7 +927,7 @@ const AdherenceCalendar = ({
       </div>
 
       {selectedStats && (
-        <p className="mt-2.5 text-[11.5px] text-foreground/70 bg-white/45 rounded-xl px-3 py-1.5">
+        <p className={`mt-3 ${compact ? "text-[11.5px]" : "text-[13px]"} text-foreground/75 bg-white/50 rounded-xl px-3 py-2`}>
           <span className="font-semibold">
             {selectedStats.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}:
           </span>{" "}
@@ -893,6 +946,7 @@ const ScheduleRow = ({
   dose,
   section,
   taken,
+  compact = false,
   onToggle,
 }: {
   hour: string;
@@ -900,43 +954,48 @@ const ScheduleRow = ({
   dose: string;
   section: "morning" | "afternoon" | "evening";
   taken: boolean;
+  compact?: boolean;
   onToggle: () => void;
 }) => (
-  <div className="glass flex items-center gap-3 p-3.5" style={{ borderRadius: 20 }}>
+  <div className={`glass flex items-center gap-3.5 ${compact ? "p-3.5" : "p-4"}`} style={{ borderRadius: 20 }}>
     <div
-      className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3] flex-shrink-0"
+      className={`flex ${compact ? "h-10 w-10" : "h-11 w-11"} items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF7ED] to-[#F5E6D3] flex-shrink-0`}
       style={{ boxShadow: "inset 0 1px 1px rgba(255,255,255,0.6)" }}
     >
       {section === "morning" ? (
-        <Sun size={18} className="text-[#A0826D]" strokeWidth={2.2} />
+        <Sun size={compact ? 18 : 20} className="text-[#A0826D]" strokeWidth={2.2} />
       ) : (
-        <Pill size={18} className="text-[#A0826D]" strokeWidth={2.2} />
+        <Pill size={compact ? 18 : 20} className="text-[#A0826D]" strokeWidth={2.2} />
       )}
     </div>
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-2">
-        <p className={`text-[14px] font-semibold truncate ${taken ? "line-through text-foreground/55" : "text-foreground"}`}>
+        <p
+          className={`${compact ? "text-[14px]" : "text-[15.5px]"} font-semibold truncate ${
+            taken ? "line-through text-foreground/55" : "text-foreground"
+          }`}
+        >
           {name}
         </p>
-        <span className="text-[9.5px] font-semibold uppercase tracking-wider text-foreground/45">
+        <span className={`${compact ? "text-[9.5px]" : "text-[10.5px]"} font-semibold uppercase tracking-wider text-foreground/50`}>
           {section}
         </span>
       </div>
-      <p className="text-[11.5px] text-foreground/60 truncate">
+      <p className={`${compact ? "text-[11.5px]" : "text-[13px]"} text-foreground/65 truncate`}>
         {dose} · {hour}
       </p>
     </div>
     <button
       onClick={onToggle}
       aria-label={taken ? "Unmark taken" : "Mark as taken"}
-      className={`flex h-9 w-9 items-center justify-center rounded-full text-[13px] font-bold transition active:scale-90 flex-shrink-0 ${
+      className={`flex ${compact ? "h-9 w-9" : "h-10 w-10"} items-center justify-center rounded-full text-[13px] font-bold transition active:scale-90 flex-shrink-0 ${
         taken
           ? "bg-gradient-to-br from-[#A8E6CF] to-[#56C596] text-white"
-          : "bg-white/65 text-foreground/70 border border-white/70 hover:bg-white/90"
+          : "bg-white/70 text-foreground/75 border border-white/75 hover:bg-white/95"
       }`}
       style={taken ? { boxShadow: "0 4px 12px -2px rgba(86,197,150,0.5)" } : {}}
     >
-      <Check size={16} strokeWidth={3} />
+      <Check size={17} strokeWidth={3} />
     </button>
   </div>
 );

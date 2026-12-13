@@ -188,25 +188,37 @@ const ProfileScreen = () => {
   const padX = isCompact ? "px-4" : "px-2";
 
   const identityHeroBlock = (
-    <div className="glass-strong p-4 flex items-center gap-3.5" style={{ borderRadius: 24 }}>
+    <div className={`glass-strong ${isCompact ? "p-4" : "p-5"} flex items-center gap-4`} style={{ borderRadius: 24 }}>
       <div
-        className="h-14 w-14 rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white text-[18px] font-semibold flex-shrink-0"
+        className={`${isCompact ? "h-14 w-14 text-[18px]" : "h-16 w-16 text-[20px]"} rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white font-semibold flex-shrink-0`}
         style={{ boxShadow: "0 6px 16px -4px rgba(74,144,226,0.5)" }}
       >
         {initials}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-[16px] font-bold text-foreground truncate">{displayName}</p>
-        <p className="text-[12px] text-foreground/60 truncate">{user?.email || "No email set"}</p>
+        <p className={`${isCompact ? "text-[16px]" : "text-[19px]"} font-bold text-foreground truncate`}>
+          {displayName}
+        </p>
+        <p className={`${isCompact ? "text-[12px]" : "text-[13.5px]"} text-foreground/65 truncate`}>
+          {user?.email || "No email set"}
+        </p>
         {(user?.condition || user?.bloodType) && (
-          <div className="flex flex-wrap gap-1.5 mt-1.5">
+          <div className="flex flex-wrap gap-1.5 mt-2">
             {user?.condition && (
-              <span className="glass rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-[#3A7BD5]">
+              <span
+                className={`glass rounded-full px-3 py-0.5 ${
+                  isCompact ? "text-[10.5px]" : "text-[12px]"
+                } font-semibold text-[#3A7BD5]`}
+              >
                 {user.condition}
               </span>
             )}
             {user?.bloodType && (
-              <span className="glass rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-rose-600">
+              <span
+                className={`glass rounded-full px-3 py-0.5 ${
+                  isCompact ? "text-[10.5px]" : "text-[12px]"
+                } font-semibold text-rose-600`}
+              >
                 Blood: {user.bloodType}
               </span>
             )}
@@ -215,7 +227,9 @@ const ProfileScreen = () => {
       </div>
       <button
         onClick={openHealthProfile}
-        className="glass rounded-xl px-3 py-1.5 text-[12px] font-semibold text-[#3A7BD5] hover:bg-white/60 transition flex-shrink-0"
+        className={`glass rounded-xl ${
+          isCompact ? "px-3 py-1.5 text-[12px]" : "px-4 py-2 text-[13px]"
+        } font-semibold text-[#3A7BD5] hover:bg-white/65 transition flex-shrink-0`}
       >
         Edit
       </button>
@@ -223,20 +237,64 @@ const ProfileScreen = () => {
   );
 
   const statsBlock = (
-    <div className="grid gap-2.5 grid-cols-2">
-      <Stat label="Streak" value={`${streakDays}d`} />
-      <Stat label="Adherence" value={`${adherenceRate}%`} />
-      <Stat label="Meds" value={String(medications.length)} />
-      <Stat label="Vitals" value={String(readings.length)} />
+    <div className="grid gap-3 grid-cols-2">
+      <Stat label="Streak" value={`${streakDays}d`} compact={isCompact} />
+      <Stat label="Adherence" value={`${adherenceRate}%`} compact={isCompact} />
+      <Stat label="Meds" value={String(medications.length)} compact={isCompact} />
+      <Stat label="Vitals" value={String(readings.length)} compact={isCompact} />
+    </div>
+  );
+
+  const goals = user?.goals ?? DEFAULT_GOALS;
+  const healthSummaryBlock = (
+    <div className="glass-strong p-5 space-y-4" style={{ borderRadius: 24 }}>
+      <div className="flex items-center justify-between">
+        <p className="text-[12px] uppercase tracking-wider font-semibold text-foreground/60">
+          Daily Targets & Medical Info
+        </p>
+        <button
+          onClick={openHealthProfile}
+          className="text-[12.5px] font-semibold text-[#3A7BD5] hover:underline"
+        >
+          Update
+        </button>
+      </div>
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="glass p-3 rounded-2xl text-center">
+          <p className="text-[11px] text-foreground/60 font-medium">Steps</p>
+          <p className="text-[17px] font-bold text-foreground mt-0.5">{goals.steps.toLocaleString()}</p>
+        </div>
+        <div className="glass p-3 rounded-2xl text-center">
+          <p className="text-[11px] text-foreground/60 font-medium">Sleep</p>
+          <p className="text-[17px] font-bold text-foreground mt-0.5">{goals.sleepHours}h</p>
+        </div>
+        <div className="glass p-3 rounded-2xl text-center">
+          <p className="text-[11px] text-foreground/60 font-medium">Water</p>
+          <p className="text-[17px] font-bold text-foreground mt-0.5">{goals.waterGlasses} gl</p>
+        </div>
+      </div>
+      <div className="space-y-2 text-[13px] pt-1 border-t border-white/40">
+        <div className="flex justify-between gap-3">
+          <span className="text-foreground/60">Allergies</span>
+          <span className="font-semibold text-foreground truncate">{user?.allergies || "None recorded"}</span>
+        </div>
+        <div className="flex justify-between gap-3">
+          <span className="text-foreground/60">Emergency contact</span>
+          <span className="font-semibold text-foreground truncate">
+            {user?.emergencyContact || "Not configured"}
+          </span>
+        </div>
+      </div>
     </div>
   );
 
   const menuRowsBlock = (
-    <div className="space-y-2.5">
+    <div className={isCompact ? "space-y-2.5" : "space-y-3"}>
       <Row
         icon={HeartPulse}
         label="Health profile & goals"
         sub="Conditions, allergies, emergency contact, targets"
+        compact={isCompact}
         onClick={openHealthProfile}
       />
       <Row
@@ -247,37 +305,55 @@ const ProfileScreen = () => {
             ? `Enabled · ${settings.reminderLeadMinutes}m lead time`
             : "Reminders paused"
         }
+        compact={isCompact}
         onClick={() => setModal("notifications")}
       />
       <Row
         icon={Shield}
         label="Privacy & data backup"
         sub="Export JSON/CSV, restore backup, reset"
+        compact={isCompact}
         onClick={() => setModal("privacy")}
       />
       <Row
         icon={Settings}
         label="App preferences"
         sub={`${settings.units === "metric" ? "Metric" : "Imperial"} units · Display`}
+        compact={isCompact}
         onClick={() => setModal("settings")}
       />
-      <Row icon={LogOut} label="Sign out" sub="Return to onboarding screen" onClick={handleSignOut} />
+      <Row
+        icon={LogOut}
+        label="Sign out"
+        sub="Return to onboarding screen"
+        compact={isCompact}
+        onClick={handleSignOut}
+      />
     </div>
   );
 
   return (
     <div className={`relative min-h-full pt-2 w-full ${isCompact ? "pb-24" : "pb-10"}`}>
-      <div className={`flex items-center justify-between pt-2 ${padX}`}>
-        <button
-          onClick={() => navigate(-1)}
-          aria-label="Back"
-          className="glass flex h-10 w-10 items-center justify-center rounded-2xl active:scale-95 transition"
-        >
-          <ChevronLeft size={19} className="text-foreground" />
-        </button>
-        <p className="text-[16px] font-bold text-foreground">Profile & Settings</p>
-        <div className="h-10 w-10" />
-      </div>
+      {isCompact ? (
+        <div className={`flex items-center justify-between pt-2 ${padX}`}>
+          <button
+            onClick={() => navigate(-1)}
+            aria-label="Back"
+            className="glass flex h-10 w-10 items-center justify-center rounded-2xl active:scale-95 transition"
+          >
+            <ChevronLeft size={19} className="text-foreground" />
+          </button>
+          <p className="text-[16px] font-bold text-foreground">Profile & Settings</p>
+          <div className="h-10 w-10" />
+        </div>
+      ) : (
+        <div className={`flex items-center justify-between pt-2 ${padX}`}>
+          <div>
+            <p className="text-[13px] font-medium text-foreground/65">Account & health preferences</p>
+            <h1 className="text-[24px] font-bold text-foreground leading-tight">Profile & Settings</h1>
+          </div>
+        </div>
+      )}
 
       {isCompact ? (
         <div className={`${padX} mt-4 space-y-4`}>
@@ -286,10 +362,11 @@ const ProfileScreen = () => {
           {menuRowsBlock}
         </div>
       ) : (
-        <div className={`${padX} mt-5 grid grid-cols-12 gap-5 items-start`}>
+        <div className={`${padX} mt-5 grid grid-cols-12 gap-5 lg:gap-6 items-start`}>
           <div className="col-span-5 space-y-4">
             {identityHeroBlock}
             {statsBlock}
+            {healthSummaryBlock}
           </div>
           <div className="col-span-7">{menuRowsBlock}</div>
         </div>
@@ -582,10 +659,12 @@ const ProfileScreen = () => {
   );
 };
 
-const Stat = ({ label, value }: { label: string; value: string }) => (
-  <div className="glass p-3 text-center" style={{ borderRadius: 18 }}>
-    <p className="text-[16px] font-bold text-foreground">{value}</p>
-    <p className="text-[10.5px] text-foreground/55 font-medium">{label}</p>
+const Stat = ({ label, value, compact = false }: { label: string; value: string; compact?: boolean }) => (
+  <div className={`glass ${compact ? "p-3" : "p-4"} text-center`} style={{ borderRadius: 20 }}>
+    <p className={`${compact ? "text-[16px]" : "text-[22px]"} font-bold text-foreground`}>{value}</p>
+    <p className={`${compact ? "text-[10.5px]" : "text-[12.5px]"} text-foreground/60 font-medium mt-0.5`}>
+      {label}
+    </p>
   </div>
 );
 
@@ -593,26 +672,36 @@ const Row = ({
   icon: Icon,
   label,
   sub,
+  compact = false,
   onClick,
 }: {
   icon: typeof HeartPulse;
   label: string;
   sub?: string;
+  compact?: boolean;
   onClick: () => void;
 }) => (
   <button
     onClick={onClick}
-    className="glass w-full flex items-center gap-3 p-3.5 active:scale-[0.99] transition hover:bg-white/45"
-    style={{ borderRadius: 20 }}
+    className={`glass w-full flex items-center gap-3.5 ${
+      compact ? "p-3.5" : "p-5"
+    } active:scale-[0.99] transition hover:bg-white/50`}
+    style={{ borderRadius: 22 }}
   >
-    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/65 flex-shrink-0">
-      <Icon size={17} className="text-[#3A7BD5]" strokeWidth={2.2} />
+    <div
+      className={`flex ${
+        compact ? "h-10 w-10" : "h-12 w-12"
+      } items-center justify-center rounded-2xl bg-white/70 flex-shrink-0`}
+    >
+      <Icon size={compact ? 17 : 20} className="text-[#3A7BD5]" strokeWidth={2.2} />
     </div>
     <div className="flex-1 text-left min-w-0">
-      <p className="text-[14px] font-semibold text-foreground">{label}</p>
-      {sub && <p className="text-[11.5px] text-foreground/55 truncate">{sub}</p>}
+      <p className={`${compact ? "text-[14px]" : "text-[16px]"} font-semibold text-foreground`}>{label}</p>
+      {sub && (
+        <p className={`${compact ? "text-[11.5px]" : "text-[13px]"} text-foreground/60 truncate mt-0.5`}>{sub}</p>
+      )}
     </div>
-    <ChevronRight size={16} className="text-foreground/40 flex-shrink-0" />
+    <ChevronRight size={18} className="text-foreground/45 flex-shrink-0" />
   </button>
 );
 

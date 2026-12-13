@@ -34,8 +34,17 @@ const Index = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, settings, updateSettings, isOnboarded } = useUser();
-  const { medications, takenToday, adherenceRate, takenCountToday, totalDosesToday, streakDays } =
-    useMedications();
+  const {
+    medications,
+    takenToday,
+    adherenceRate,
+    takenCountToday,
+    totalDosesToday,
+    streakDays,
+    lowStockMedications,
+    getNextDose,
+  } = useMedications();
+  const nextDoseInfo = getNextDose();
   const isMobileViewport = useIsMobile();
   const isNative = Capacitor.isNativePlatform();
   const element = useOutlet();
@@ -218,25 +227,25 @@ const Index = () => {
         }}
       />
 
-      <div className="w-full px-6 lg:px-8 py-6 flex gap-6 min-h-[100dvh]">
+      <div className="w-full px-6 lg:px-8 py-6 flex gap-6 xl:gap-7 min-h-[100dvh]">
         <aside className="w-64 xl:w-72 flex-shrink-0 flex flex-col gap-4 sticky top-6 h-[calc(100dvh-3rem)]">
-          <div className="glass-strong p-4 flex items-center gap-3" style={{ borderRadius: 24 }}>
+          <div className="glass-strong p-4 flex items-center gap-3.5" style={{ borderRadius: 24 }}>
             <div
-              className="flex h-11 w-11 items-center justify-center rounded-2xl text-white"
+              className="flex h-12 w-12 items-center justify-center rounded-2xl text-white flex-shrink-0"
               style={{
                 background: "linear-gradient(135deg, #5B9BD5, #3A7BD5)",
                 boxShadow: "0 8px 20px -4px rgba(74,144,226,0.55), inset 0 1px 1px rgba(255,255,255,0.4)",
               }}
             >
-              <HeartPulse size={22} strokeWidth={2.2} />
+              <HeartPulse size={24} strokeWidth={2.2} />
             </div>
             <div>
-              <p className="text-[17px] font-bold text-foreground leading-none">MediCore</p>
-              <p className="text-[11px] font-medium text-foreground/55 mt-1">Health Companion</p>
+              <p className="text-[19px] font-bold text-foreground leading-none">MediCore</p>
+              <p className="text-[12px] font-medium text-foreground/60 mt-1">Health Companion</p>
             </div>
           </div>
 
-          <nav className="glass-strong p-2.5 flex-1 flex flex-col gap-1.5" style={{ borderRadius: 24 }}>
+          <nav className="glass-strong p-3 flex-1 flex flex-col gap-1.5" style={{ borderRadius: 24 }}>
             {NAV_ITEMS.map(({ to, icon: Icon, label, end }) => (
               <NavLink
                 key={to}
@@ -244,10 +253,10 @@ const Index = () => {
                 end={end}
                 className={({ isActive }) =>
                   cn(
-                    "relative flex items-center gap-3 rounded-2xl px-3.5 py-3 text-[13.5px] font-semibold transition-all",
+                    "relative flex items-center gap-3 rounded-2xl px-4 py-3.5 text-[14.5px] font-semibold transition-all",
                     isActive
                       ? "text-white"
-                      : "text-foreground/70 hover:bg-white/40 hover:text-foreground"
+                      : "text-foreground/75 hover:bg-white/45 hover:text-foreground"
                   )
                 }
               >
@@ -262,34 +271,51 @@ const Index = () => {
                         }}
                       />
                     )}
-                    <Icon size={18} strokeWidth={2.2} className="relative z-10" />
+                    <Icon size={19} strokeWidth={2.2} className="relative z-10" />
                     <span className="relative z-10">{label}</span>
                   </>
                 )}
               </NavLink>
             ))}
 
-            <div className="mt-auto glass-soft p-3.5 rounded-2xl space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-foreground/65">
-                <span>Today's Adherence</span>
-                <span className="text-foreground font-bold">{adherenceRate}%</span>
+            <div className="mt-auto space-y-2.5">
+              {nextDoseInfo && (
+                <div className="glass-cream p-3.5 rounded-2xl space-y-1">
+                  <p className="text-[10.5px] uppercase tracking-wider font-bold text-[#3A7BD5]">
+                    Next Scheduled Dose
+                  </p>
+                  <p className="text-[14px] font-bold text-foreground truncate">
+                    {nextDoseInfo.med.name} · {nextDoseInfo.time}
+                  </p>
+                  <p className="text-[12px] text-foreground/65">
+                    {nextDoseInfo.tomorrow ? "Tomorrow" : `In ${nextDoseInfo.minutesUntil} min`}
+                    {lowStockMedications.length > 0 ? ` · ${lowStockMedications.length} low supply` : ""}
+                  </p>
+                </div>
+              )}
+
+              <div className="glass-soft p-4 rounded-2xl space-y-2">
+                <div className="flex items-center justify-between text-[12.5px] font-semibold text-foreground/70">
+                  <span>Today's Adherence</span>
+                  <span className="text-foreground font-bold">{adherenceRate}%</span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-white/50 overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${adherenceRate}%`,
+                      background: "linear-gradient(90deg, #5B9BD5, #3A7BD5)",
+                    }}
+                  />
+                </div>
+                <p className="text-[12px] text-foreground/60">
+                  {takenCountToday}/{totalDosesToday} doses · {streakDays}d streak
+                </p>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-white/50 overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${adherenceRate}%`,
-                    background: "linear-gradient(90deg, #5B9BD5, #3A7BD5)",
-                  }}
-                />
-              </div>
-              <p className="text-[11px] text-foreground/55">
-                {takenCountToday}/{totalDosesToday} doses · {streakDays}d streak
-              </p>
             </div>
 
             {!isOnline && (
-              <div className="glass-cream rounded-2xl px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-foreground/80">
+              <div className="glass-cream rounded-2xl px-3 py-2 flex items-center gap-2 text-[12px] font-semibold text-foreground/80">
                 <WifiOff size={14} />
                 Offline mode active
               </div>
@@ -297,24 +323,24 @@ const Index = () => {
 
             <button
               onClick={() => updateSettings({ desktopFrameMode: true })}
-              className="flex items-center justify-center gap-2 rounded-2xl px-3 py-2 text-[12px] font-semibold text-foreground/65 hover:bg-white/40 transition"
+              className="flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-[12.5px] font-semibold text-foreground/70 hover:bg-white/45 transition"
             >
-              <Smartphone size={14} />
+              <Smartphone size={15} />
               Mobile Frame View
             </button>
           </nav>
 
           <button
             onClick={() => navigate("/profile")}
-            className="glass-strong p-3.5 flex items-center gap-3 text-left hover:bg-white/60 transition"
+            className="glass-strong p-4 flex items-center gap-3 text-left hover:bg-white/60 transition"
             style={{ borderRadius: 22 }}
           >
-            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white text-[13px] font-bold flex-shrink-0">
+            <div className="h-11 w-11 rounded-full bg-gradient-to-br from-[#5B9BD5] to-[#3A7BD5] flex items-center justify-center text-white text-[14px] font-bold flex-shrink-0">
               {initials}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[13.5px] font-semibold text-foreground truncate">{user?.name}</p>
-              <p className="text-[11px] text-foreground/55 truncate">
+              <p className="text-[14.5px] font-semibold text-foreground truncate">{user?.name}</p>
+              <p className="text-[12px] text-foreground/60 truncate">
                 {user?.condition || "Personal Wellness"}
               </p>
             </div>
